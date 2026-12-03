@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 using OrexApp.Features.MantainUser.User;
-using OrexApp.Features.MantainProduct.Product;
 
 namespace OrexApp.Infra.Banco;
 
@@ -15,7 +14,6 @@ public class ApplicationDbContext : IdentityDbContext<Users>
     }
 
     public DbSet<Users> Users { get; set; }
-    public DbSet<Products> Products { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,26 +55,5 @@ public class ApplicationDbContext : IdentityDbContext<Users>
 
         modelBuilder.Entity<IdentityUserToken<string>>()
             .ToTable("UserTokens");
-
-        modelBuilder.Entity<Products>(entity =>
-        {
-            entity.ToTable("Products");
-
-            entity.HasKey(product => product.Id);
-
-            entity.Property(product => product.Descricao)
-                .IsRequired()
-                .HasMaxLength(100);
-
-            entity.Property(product => product.Ativo)
-                .IsRequired()
-                .HasDefaultValue(true);
-
-            entity.Property(product => product.DtCadastro)
-                .HasDefaultValueSql("GETUTCDATE()");
-
-            entity.Property(product => product.DtAtualizacao)
-                .IsRequired(false);
-        });
     }
 }

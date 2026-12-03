@@ -16,6 +16,8 @@ namespace OrexApp.Features.MantainUser.DTOs.CreateUserRequest
         [EnumDataType(typeof(UserRoles))]
         UserRoles Roles,
 
+        string Funcao,
+
         [Required]
         [MinLength(6)]
         string Password,

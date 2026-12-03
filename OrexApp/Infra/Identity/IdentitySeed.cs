@@ -68,7 +68,7 @@ public static class IdentitySeed
                 ));
         }
 
-        var roleResultAdmin = await userManager.AddToRoleAsync(admin, UserRoles.Administrador.ToString());
+        var roleResultAdmin = await userManager.AddToRoleAsync(admin, UserRoles.ADMIN.ToString());
 
         if (!roleResultAdmin.Succeeded)
         {

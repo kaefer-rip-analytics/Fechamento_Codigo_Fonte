@@ -12,6 +12,8 @@ namespace OrexApp.Features.MantainUser.DTOs.UpdateUserRequest
         [EmailAddress]
         string Email,
 
+        string Funcao,
+
         [Required]
         [EnumDataType(typeof(UserRoles))]
         UserRoles Roles,

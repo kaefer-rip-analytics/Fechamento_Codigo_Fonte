@@ -19,11 +19,6 @@ using OrexApp.Features.MantainUser.User;
 using OrexApp.Features.MantainUser.IUserService;
 using OrexApp.Features.MantainUser.UserService;
 
-using OrexApp.Features.MantainProduct.IProductRepository;
-using OrexApp.Features.MantainProduct.IProductService;
-using OrexApp.Features.MantainProduct.ProductRepository;
-using OrexApp.Features.MantainProduct.ProductService;
-
 using Serilog;
 using System.Text.Json.Serialization;
 
@@ -53,7 +48,7 @@ var allowedOrigins =
         .GetSection("Cors:AllowedOrigins")
         .Get<string[]>() ?? [];
 
-var cloudflareOrigin = "https://attachments-consulting-precision-sacrifice.trycloudflare.com";
+var cloudflareOrigin = "https://crop-literature-content-governance.trycloudflare.com";
 
 var origins = allowedOrigins
     .Append(cloudflareOrigin)
@@ -220,9 +215,6 @@ var openTelemetryBuilder = builder.Services.AddOpenTelemetry().ConfigureResource
 // =====================================================
 
 builder.Services.AddScoped<IUsersService, UserService>();
-
-builder.Services.AddScoped<IProductsRepository, ProductRepository>();
-builder.Services.AddScoped<IProductsService, ProductService>();
 
 // =====================================================
 // Controllers e Swagger

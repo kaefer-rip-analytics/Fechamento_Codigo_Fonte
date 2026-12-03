@@ -48,6 +48,7 @@ namespace OrexApp.Features.MantainUser.UserService
                 UserName = request.Email,
                 Email = request.Email,
                 Nome = request.Nome.Trim(),
+                Funcao = request.Funcao,
                 Ativo = request.Ativo,
                 DtCadastro = DateTime.UtcNow
             };

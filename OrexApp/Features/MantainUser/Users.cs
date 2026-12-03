@@ -5,6 +5,7 @@ namespace OrexApp.Features.MantainUser.User
     public class Users : IdentityUser
     {
         public string Nome { get; set; }
+        public string Funcao { get; set; }
         public bool Ativo { get; set; }
         public DateTime DtCadastro { get; set; }
         public DateTime? DtAtualizacao { get; set; }
@@ -12,9 +13,10 @@ namespace OrexApp.Features.MantainUser.User
         public Users()
         {
         }
-        public Users (string nome, bool ativo)
+        public Users (string nome, bool ativo, string funcao)
         {
             Nome = nome;
+            Funcao = funcao;
             Ativo = ativo;
             DtCadastro = DateTime.UtcNow;
         }
