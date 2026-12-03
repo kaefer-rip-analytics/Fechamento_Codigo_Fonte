@@ -1,0 +1,1 @@
+export { MantainUserPage } from './src/MantainUser/pages/MantainUserPage'
