@@ -11,6 +11,8 @@ using Microsoft.IdentityModel.Tokens;
 using OrexApp.Features.MantainAuth.Login.DTOs.LoginRequest;
 using OrexApp.Features.MantainAuth.Login.DTOs.LoginResponse;
 using OrexApp.Features.MantainUser.User;
+using OrexApp.Features.MantainAuth.Login.DTOs;
+using OrexApp.Infra.Banco;
 
 namespace OrexApp.Features.MantainAuth.Login.AuthController;
 
@@ -67,7 +69,8 @@ public class AuthController : ControllerBase
             user.Id,
             user.Nome,
             user.Email ?? string.Empty,
-            roles));
+            roles,
+            user.DeveAlterarSenha));
     }
 
     private string CriarToken(Users user, IList<string> roles)
@@ -105,5 +108,56 @@ public class AuthController : ControllerBase
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    [Authorize]
+    [HttpPost("alterar-senha")]
+    public async Task<IActionResult> AlterarSenha(
+        [FromBody] ChangePasswordRequest request,
+        [FromServices] ApplicationDbContext dbContext)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user is null || !user.Ativo)
+            return Unauthorized();
+
+        if (request.SenhaAtual == request.NovaSenha)
+            return BadRequest(new
+            {
+                mensagem = "A nova senha deve ser diferente da senha atual."
+            });
+
+        await using var transacao =
+            await dbContext.Database.BeginTransactionAsync();
+
+        var resultado = await _userManager.ChangePasswordAsync(
+            user, request.SenhaAtual, request.NovaSenha);
+
+        if (!resultado.Succeeded)
+            return BadRequest(new
+            {
+                mensagem = string.Join("; ",
+                    resultado.Errors.Select(e => e.Description))
+            });
+
+        user.DeveAlterarSenha = false;
+
+        var atualizacao = await _userManager.UpdateAsync(user);
+
+        if (!atualizacao.Succeeded)
+            return BadRequest(new
+            {
+                mensagem = string.Join("; ",
+                    atualizacao.Errors.Select(e => e.Description))
+            });
+
+        await transacao.CommitAsync();
+
+        return Ok(new { mensagem = "Senha alterada com sucesso." });
     }
 }

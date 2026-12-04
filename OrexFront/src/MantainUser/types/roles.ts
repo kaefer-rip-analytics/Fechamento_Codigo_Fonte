@@ -1,10 +1,8 @@
-export type Roles = 'Administrador' | 'Aprovador' | 'Operacao' | 'Orcamentista' | 'Usuario_Integracao' | 'Conta_Servico'
+export type Roles = 'ADMIN' | 'ORCAMENTISTA' | 'APROVADOR' | 'NAO_AUTORIZADO'
 
 export const roles: Roles[] = [
-  'Administrador',
-  'Aprovador',
-  'Operacao',
-  'Orcamentista',
-  'Usuario_Integracao',
-  'Conta_Servico',
+  'ADMIN',
+  'ORCAMENTISTA',
+  'APROVADOR',
+  'NAO_AUTORIZADO',
 ]

@@ -56,6 +56,8 @@ public static class IdentitySeed
             EmailConfirmed = true,
             Nome = "Administrador",
             Ativo = true,
+            Funcao = "Administrador do Sistema",
+            DeveAlterarSenha = true,
             DtCadastro = DateTime.UtcNow
         };
 

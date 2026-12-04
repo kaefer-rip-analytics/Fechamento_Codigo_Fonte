@@ -4,4 +4,5 @@ public record LoginResponse(
     string UserId,
     string Nome,
     string Email,
-    IList<string> Roles);
+    IList<string> Roles,
+    bool DeveAlterarSenha);

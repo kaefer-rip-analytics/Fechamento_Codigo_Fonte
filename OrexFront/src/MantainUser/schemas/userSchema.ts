@@ -14,11 +14,20 @@ export const userSchema = z.object({
     .string()
     .min(1, 'Selecione um perfil'),
 
+  funcao: z
+    .string()
+    .trim()
+    .min(1, 'Informe a função'),
+
   ativo: z.boolean(),
 
+  password: z.string(),
+})
+
+export const createUserSchema = userSchema.extend({
   password: z
     .string()
-    .min(6, 'A senha deve possuir pelo menos 6 caracteres')
+    .min(6, 'A senha deve possuir pelo menos 6 caracteres'),
 })
 
 export type UserFormData = z.infer<typeof userSchema>

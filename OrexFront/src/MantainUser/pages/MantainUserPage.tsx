@@ -46,6 +46,7 @@ export function MantainUserPage({ onLogout }: Props) {
         email: dados.email,
         role: dados.role,
         ativo: dados.ativo,
+        funcao: dados.funcao,
         password: dados.password
       })
     }

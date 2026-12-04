@@ -20,6 +20,7 @@ using OrexApp.Features.MantainUser.IUserService;
 using OrexApp.Features.MantainUser.UserService;
 
 using Serilog;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,7 +49,7 @@ var allowedOrigins =
         .GetSection("Cors:AllowedOrigins")
         .Get<string[]>() ?? [];
 
-var cloudflareOrigin = "https://crop-literature-content-governance.trycloudflare.com";
+var cloudflareOrigin = "https://rochester-described-paris-expanded.trycloudflare.com";
 
 var origins = allowedOrigins
     .Append(cloudflareOrigin)
@@ -72,7 +73,7 @@ builder.Host.UseSerilog();
 
 builder.Services.AddDbContext<ApplicationDbContext>(
     options =>{
-        options.UseSqlServer(connectionString);
+        options.UseNpgsql(connectionString);
     });
 
 builder.Services
@@ -122,6 +123,63 @@ builder.Services
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
 
                 ClockSkew = TimeSpan.FromMinutes(1)
+            };
+        options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    var userId = context.Principal?
+                        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+                    if (string.IsNullOrWhiteSpace(userId))
+                    {
+                        context.Fail("Token sem identificação do usuário.");
+                        return;
+                    }
+
+                    var userManager = context.HttpContext.RequestServices
+                        .GetRequiredService<UserManager<Users>>();
+
+                    var user = await userManager.FindByIdAsync(userId);
+
+                    if (user is null || !user.Ativo)
+                    {
+                        context.Fail("Usuário inexistente ou desativado.");
+                    }
+
+                    if (context.Principal?.Identity is not ClaimsIdentity identity)
+                    {
+                        context.Fail("Identidade inválida.");
+                        return;
+                    }
+
+                    var perfis = await userManager.GetRolesAsync(user);
+
+                    foreach (var claim in identity.FindAll(identity.RoleClaimType).ToList())
+                    {
+                        identity.RemoveClaim(claim);
+                    }
+
+                    foreach (var perfil in perfis)
+                    {
+                        identity.AddClaim(new Claim(identity.RoleClaimType, perfil));
+                    }
+
+                    var request = context.HttpContext.Request;
+
+                    var ehTrocaSenha =
+                        HttpMethods.IsPost(request.Method) &&
+                        string.Equals(
+                            request.Path.Value,
+                            "/api/auth/alterar-senha",
+                            StringComparison.OrdinalIgnoreCase);
+
+                    if (user.DeveAlterarSenha && !ehTrocaSenha)
+                    {
+                        context.Fail("É necessário alterar a senha temporária.");
+                        return;
+                    }
+                }
             };
     });
 

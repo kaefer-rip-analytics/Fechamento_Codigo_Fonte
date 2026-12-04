@@ -4,6 +4,7 @@ import type {
   AuthUser,
   LoginRequest,
   LoginResponse,
+  ChangePasswordRequest,
 } from '../types/auth'
 
 export async function login(
@@ -24,6 +25,7 @@ export async function login(
     nome: response.data.nome,
     email: response.data.email,
     roles: response.data.roles,
+    deveAlterarSenha: response.data.deveAlterarSenha,
   }
 
   localStorage.setItem(
@@ -58,5 +60,22 @@ export function getAuthenticatedUser(): AuthUser | null {
     return JSON.parse(user) as AuthUser
   } catch {
     return null
+  }
+}
+
+export async function alterarSenha(
+  request: ChangePasswordRequest,
+): Promise<void> {
+  await api.post('/auth/alterar-senha', request)
+
+  const usuario = getAuthenticatedUser()
+
+  if (usuario) {
+    usuario.deveAlterarSenha = false
+
+    localStorage.setItem(
+      'auth_user',
+      JSON.stringify(usuario),
+    )
   }
 }

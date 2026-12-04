@@ -7,6 +7,7 @@ namespace OrexApp.Features.MantainUser.User
         public string Nome { get; set; }
         public string Funcao { get; set; }
         public bool Ativo { get; set; }
+        public bool DeveAlterarSenha { get; set; }
         public DateTime DtCadastro { get; set; }
         public DateTime? DtAtualizacao { get; set; }
 

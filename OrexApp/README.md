@@ -11,4 +11,7 @@ dotnet user-secrets set "Jwt-Issuer" "OrexApp"
 dotnet user-secrets set "Jwt-Audience" "OrexFront"
 
 dotnet user-secrets set "OpenTelemetry:OtplEndpoint" "http://localhost:5121"
+
+Configurar API do CloudFlare
+cloudflared tunnel --url http://localhost:[SUA_PORTA_API]
 ```

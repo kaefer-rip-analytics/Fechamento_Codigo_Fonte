@@ -8,12 +8,19 @@ export interface LoginResponse {
   userId: string
   nome: string
   email: string
-  roles: string[]
+  roles: string[],
+  deveAlterarSenha: boolean
 }
 
 export interface AuthUser {
   userId: string
   nome: string
   email: string
-  roles: string[]
+  roles: string[],
+  deveAlterarSenha: boolean
+}
+
+export interface ChangePasswordRequest {
+  senhaAtual: string
+  novaSenha: string
 }

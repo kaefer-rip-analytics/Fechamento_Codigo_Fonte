@@ -1,0 +1,32 @@
+services:
+  database:
+    image: postgres:17
+    ports:
+      - "5432:5432"
+    env_file:
+      - .env
+    networks:
+      - postgres-network
+    volumes:
+      - pg_volume:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4
+    ports:
+      - "15433:80"
+    env_file:
+      - .env
+    depends_on:
+      - database
+    networks:
+      - postgres-network
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  pg_volume:
+  pgadmin_data:
+
+networks:
+  postgres-network:
+    driver: bridge
