@@ -3,6 +3,7 @@ export interface User {
   nome: string
   email: string
   roles: string[]
+  funcao: string
   ativo: boolean
   dtCadastro: string
   dtAtualizacao?: string | null

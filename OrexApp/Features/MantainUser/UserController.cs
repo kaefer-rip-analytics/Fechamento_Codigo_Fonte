@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 using OrexApp.Features.MantainUser.DTOs.UpdateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.CreateUserRequest;
@@ -9,7 +10,6 @@ using OrexApp.Features.MantainUser.IUserService;
 namespace OrexApp.Features.MantainUser.UserController
 {
     [Authorize]
-    [AllowAnonymous]
     [ApiController]
     [Route("api/[controller]")]
     public class UserController : ControllerBase
@@ -96,8 +96,21 @@ namespace OrexApp.Features.MantainUser.UserController
         {
             try
             {
-                var user = await _userService.UpdateAsync(id, dto);
+                var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(adminId))
+                    return Unauthorized();
+
+                var user = await _userService.UpdateAsync(id, dto, adminId);
                 return Ok(user);
+            }
+            catch (InvalidOperationException e)
+            {
+                return BadRequest(e.Message);
+            }
+            catch (KeyNotFoundException e)
+            {
+                return NotFound(e.Message);
             }
             catch (Exception e)
             {
@@ -110,16 +123,31 @@ namespace OrexApp.Features.MantainUser.UserController
         /// Somente ADM pode visualizar exclui um usuário por Id
         /// </summary>
         [HttpDelete("{id}")]
-        public async Task<ActionResult> Inativar(string id)
+        public async Task<ActionResult> Inativar(string id, string adminId)
         {
             try
             {
-                await _userService.DeactivatedAsync(id);
+                await _userService.DeactivatedAsync(id, adminId);
+                var administradorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(administradorId))
+                    return Unauthorized();
+
+                var desativado = await _userService.DeactivatedAsync(
+                    id, administradorId);
+
+                if (!desativado)
+                    return NotFound("Usuário não encontrado.");
+
                 return NoContent();
             }
             catch (KeyNotFoundException e)
             {
                 return NotFound(e.Message);
+            }
+            catch (InvalidOperationException e)
+            {
+                return BadRequest(e.Message);
             }
             catch (Exception e)
             {

@@ -16,7 +16,7 @@ namespace OrexApp.Features.MantainUser.DTOs.UpdateUserRequest
 
         [Required]
         [EnumDataType(typeof(UserRoles))]
-        UserRoles Roles,
+        UserRoles? Role,
 
         bool Ativo
     );

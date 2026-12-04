@@ -3,8 +3,11 @@ using OrexApp.Features.MantainUser.DTOs.CreateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.UserResponse;
 using OrexApp.Features.MantainUser.User;
 using OrexApp.Features.MantainUser.IUserService;
+using OrexApp.Infra.Banco;
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using OrexApp.Features.MantainUser.Roles;
 
 namespace OrexApp.Features.MantainUser.UserService
 {
@@ -12,9 +15,29 @@ namespace OrexApp.Features.MantainUser.UserService
     {
         private readonly UserManager<Users> _userManager;
 
-        public UserService(UserManager<Users> userManager)
+        private readonly ApplicationDbContext _dbContext;
+
+        private async Task ValidarUltimoAdministradorAsync(Users user)
+        {
+            if (!user.Ativo ||
+                !await _userManager.IsInRoleAsync(user, "ADMIN"))
+                return;
+
+            var administradores = await _userManager.GetUsersInRoleAsync("ADMIN");
+
+            if (!administradores.Any(a => a.Ativo && a.Id != user.Id))
+            {
+                throw new InvalidOperationException(
+                    "Não é permitido desativar ou retirar o perfil do último Administrador ativo.");
+            }
+        }
+
+        public UserService(
+            UserManager<Users> userManager,
+            ApplicationDbContext dbContext)
         {
             _userManager = userManager;
+            _dbContext = dbContext;
         }
 
         public async Task<List<UsersResponse>> GetAll()
@@ -36,6 +59,13 @@ namespace OrexApp.Features.MantainUser.UserService
         public async Task<UsersResponse?> GetById(string id)
         {
             var user = await _userManager.FindByIdAsync(id);
+
+            if (user is null)
+            {
+                throw new KeyNotFoundException(
+                    $"Usuário com ID {id} não encontrado.");
+            }
+
             var roles = await _userManager.GetRolesAsync(user);
 
             return UsersResponse.From(user, roles);
@@ -45,18 +75,41 @@ namespace OrexApp.Features.MantainUser.UserService
         {
             var user = new Users
             {
-                UserName = request.Email,
-                Email = request.Email,
+                UserName = request.Email.Trim(),
+                Email = request.Email.Trim(),
                 Nome = request.Nome.Trim(),
                 Funcao = request.Funcao,
                 Ativo = request.Ativo,
+                DeveAlterarSenha = true,
                 DtCadastro = DateTime.UtcNow
             };
 
-            return UsersResponse.From(user, new List<string> { request.Roles.ToString() });
+            var resultado = await _userManager.CreateAsync(user, request.Password);
+
+            if (!resultado.Succeeded)
+            {
+                throw new InvalidOperationException(string.Join("; ", resultado.Errors.Select(e => e.Description)));
+            }
+
+            var perfil = (request.Role ?? throw new InvalidOperationException("Informe o perfil.")).ToString();
+            var resultadoPerfil = await _userManager.AddToRoleAsync(user, perfil);
+
+            if (!resultadoPerfil.Succeeded)
+            {
+                var exclusao = await _userManager.DeleteAsync(user);
+
+                var erros = resultadoPerfil.Errors.Select(e => e.Description);
+
+                if (!exclusao.Succeeded)
+                    erros = erros.Concat(exclusao.Errors.Select(e => e.Description));
+
+                throw new InvalidOperationException(string.Join("; ", erros));
+            }
+
+            return UsersResponse.From(user, new List<string> { perfil });
         }
 
-        public async Task<UsersResponse?> UpdateAsync(string id, UpdateUsersRequest request)
+        public async Task<UsersResponse?> UpdateAsync(string id, UpdateUsersRequest request, string adminId)
         {
             var user = await _userManager.FindByIdAsync(id);
             if (user == null)
@@ -64,17 +117,67 @@ namespace OrexApp.Features.MantainUser.UserService
                 throw new KeyNotFoundException($"Usuário com ID {id} não encontrado.");
             }
 
-            user.Nome = request.Nome;
+            var perfilSolicitado = request.Role ?? throw new InvalidOperationException("Informe o perfil.");
+
+            var ehAdministrador = await _userManager.IsInRoleAsync(user, "ADMIN");
+
+            if (id == adminId && ehAdministrador && (!request.Ativo || perfilSolicitado != UserRoles.ADMIN))
+            {
+                throw new InvalidOperationException("Você não pode desativar sua própria conta nem retirar seu perfil de Administrador.");
+            }
+
+            if (!request.Ativo || perfilSolicitado != UserRoles.ADMIN)
+            {
+                await ValidarUltimoAdministradorAsync(user);
+            }
+
+            await using var transacao = await _dbContext.Database.BeginTransactionAsync();
+
+            user.Nome = request.Nome.Trim();
+            user.Email = request.Email.Trim();
+            user.UserName = user.Email;
+            user.Funcao = request.Funcao.Trim();
             user.Ativo = request.Ativo;
             user.DtAtualizacao = DateTime.UtcNow;
 
-            var roles = await _userManager.GetRolesAsync(user);
-            await _userManager.UpdateAsync(user);
+            var resultado = await _userManager.UpdateAsync(user);
 
-            return UsersResponse.From(user, roles);
+            if (!resultado.Succeeded)
+            {
+                throw new InvalidOperationException(string.Join("; ", resultado.Errors.Select(e => e.Description)));
+            }
+
+            var perfilNovo = perfilSolicitado.ToString();
+            var roles = await _userManager.GetRolesAsync(user);
+
+            if (roles.Count != 1 || !roles.Contains(perfilNovo))
+            {
+                if (roles.Count > 0)
+                {
+                    var remocao = await _userManager.RemoveFromRolesAsync(user, roles);
+
+                    if (!remocao.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            string.Join("; ", remocao.Errors.Select(e => e.Description)));
+                    }
+                }
+
+                var atribuicao = await _userManager.AddToRoleAsync(user, perfilNovo);
+
+                if (!atribuicao.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        string.Join("; ", atribuicao.Errors.Select(e => e.Description)));
+                }
+            }
+
+            await transacao.CommitAsync();
+
+            return UsersResponse.From(user, new List<string> { perfilNovo });
         }
 
-        public async Task<bool> DeactivatedAsync(string id)
+        public async Task<bool> DeactivatedAsync(string id, string adminId)
         {
             var user = await _userManager.FindByIdAsync(id);
             
@@ -83,10 +186,23 @@ namespace OrexApp.Features.MantainUser.UserService
                 return false;
             }
 
+            if (id == adminId)
+            {
+                throw new InvalidOperationException("Você não pode desativar sua própria conta.");
+            }
+
+            await ValidarUltimoAdministradorAsync(user);
+
             user.Ativo = false;
             user.DtAtualizacao = DateTime.UtcNow;
             
-            await _userManager.UpdateAsync(user);
+            var resultado = await _userManager.UpdateAsync(user);
+
+            if (!resultado.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    string.Join("; ", resultado.Errors.Select(e => e.Description)));
+            }
 
             return true;
         }

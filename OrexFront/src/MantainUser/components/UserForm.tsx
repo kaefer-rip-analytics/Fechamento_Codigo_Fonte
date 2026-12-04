@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { userSchema, type UserFormData } from '../schemas/userSchema'
+import { userSchema, type UserFormData, createUserSchema } from '../schemas/userSchema'
 import { roles } from '../types/roles'
 import type { User } from '../types/user'
 
@@ -25,11 +25,12 @@ export function UserForm({
     reset,
     formState: { errors },
   } = useForm<UserFormData>({
-    resolver: zodResolver(userSchema),
+    resolver: zodResolver(user ? userSchema : createUserSchema),
     defaultValues: {
       nome: '',
       email: '',
       role: '',
+      funcao: '',
       ativo: true,
       password: ''
     },
@@ -40,6 +41,7 @@ export function UserForm({
       nome: user?.nome ?? '',
       email: user?.email ?? '',
       role: user?.roles?.[0] ?? '',
+      funcao: user?.funcao ?? '',
       ativo: user?.ativo ?? true,
       password: '',
     })
@@ -110,6 +112,19 @@ export function UserForm({
         {errors.role && (
           <p className="mt-1 text-sm text-red-600">
             {errors.role.message}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label className="mb-1 block font-medium">Função</label>
+        <input
+          {...register('funcao')}
+          className="w-full rounded border px-3 py-2"
+        />
+        {errors.funcao && (
+          <p className="mt-1 text-sm text-red-600">
+            {errors.funcao.message}
           </p>
         )}
       </div>

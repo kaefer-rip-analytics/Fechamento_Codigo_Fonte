@@ -32,7 +32,7 @@ public class ApplicationDbContext : IdentityDbContext<Users>
                 .HasDefaultValue(true);
 
             entity.Property(user => user.DtCadastro)
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             entity.Property(user => user.DtAtualizacao)
                 .IsRequired(false);
