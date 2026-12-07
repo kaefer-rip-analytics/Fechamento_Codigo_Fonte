@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207141021_SubstituirHistoricoStatusPorHistory";
+    public override string LastMigrationId => "20261207194753_AdicionarAnexo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -157,6 +157,232 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("UserTokens");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Anexo", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Caminho")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<DateTime>("DataCriacao")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("NomeArquivo")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<long>("TamanhoBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("VersaoId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("VersaoId");
+
+                b.ToTable("Anexos");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Approval", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("CodigoProposta")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime>("DataCriacao")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DataEncerramento")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("Encerrada")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Numero")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<Guid>("OportunidadeCrmId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("OrcamentistaId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Revisao")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RevisaoCrmId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Numero")
+                    .IsUnique();
+
+                b.HasIndex("OrcamentistaId");
+
+                b.HasIndex("RevisaoCrmId")
+                    .IsUnique();
+
+                b.ToTable("Approvals");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.AprovadorVersao", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Funcao")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Login")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("UsuarioId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<long>("VersaoId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UsuarioId");
+
+                b.HasIndex("VersaoId", "UsuarioId")
+                    .IsUnique();
+
+                b.ToTable("AprovadoresVersao");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Decisao", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<long>("AprovadorVersaoId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Comentario")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("DataDecisao")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AprovadorVersaoId")
+                    .IsUnique();
+
+                b.ToTable("Decisoes");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Versao", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<long>("AprovacaoId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Comparativo")
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("DataCriacao")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DataEncerramento")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DataEnvio")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("MotivoCancelamento")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("Numero")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Observacoes")
+                    .HasColumnType("text");
+
+                b.Property<string>("OrcamentoJson")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("ParametrosJson")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Premissas")
+                    .HasColumnType("text");
+
+                b.Property<int>("QuantidadeMinimaAprovadores")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AprovacaoId", "Numero")
+                    .IsUnique();
+
+                b.ToTable("Versoes");
             });
 
         modelBuilder.Entity("OrexApp.Features.MantainHistory.History", b =>
@@ -360,6 +586,69 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Anexo", b =>
+            {
+                b.HasOne("OrexApp.Features.MantainApproval.Versao", "Versao")
+                    .WithMany("Anexos")
+                    .HasForeignKey("VersaoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Versao");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Approval", b =>
+            {
+                b.HasOne("OrexApp.Features.MantainUser.User.Users", "Orcamentista")
+                    .WithMany()
+                    .HasForeignKey("OrcamentistaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Orcamentista");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.AprovadorVersao", b =>
+            {
+                b.HasOne("OrexApp.Features.MantainUser.User.Users", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("OrexApp.Features.MantainApproval.Versao", "Versao")
+                    .WithMany("Aprovadores")
+                    .HasForeignKey("VersaoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Usuario");
+
+                b.Navigation("Versao");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Decisao", b =>
+            {
+                b.HasOne("OrexApp.Features.MantainApproval.AprovadorVersao", "AprovadorVersao")
+                    .WithOne("Decisao")
+                    .HasForeignKey("OrexApp.Features.MantainApproval.Decisao", "AprovadorVersaoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("AprovadorVersao");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Versao", b =>
+            {
+                b.HasOne("OrexApp.Features.MantainApproval.Approval", "Aprovacao")
+                    .WithMany("Versoes")
+                    .HasForeignKey("AprovacaoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Aprovacao");
+            });
+
         modelBuilder.Entity("OrexApp.Features.MantainHistory.History", b =>
             {
                 b.HasOne("OrexApp.Features.MantainUser.User.Users", "Responsavel")
@@ -369,6 +658,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Responsavel");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Approval", b =>
+            {
+                b.Navigation("Versoes");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.AprovadorVersao", b =>
+            {
+                b.Navigation("Decisao");
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainApproval.Versao", b =>
+            {
+                b.Navigation("Anexos");
+
+                b.Navigation("Aprovadores");
             });
 #pragma warning restore 612, 618
     }
