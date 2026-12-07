@@ -2,6 +2,7 @@ using OrexApp.Features.MantainUser.DTOs.UpdateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.CreateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.UserResponse;
 using OrexApp.Features.MantainUser.User;
+using OrexApp.Features.MantainUser;
 using OrexApp.Features.MantainUser.IUserService;
 using OrexApp.Infra.Banco;
 
@@ -117,6 +118,12 @@ namespace OrexApp.Features.MantainUser.UserService
                 throw new KeyNotFoundException($"Usuário com ID {id} não encontrado.");
             }
 
+            if (request.Ativo != user.Ativo)
+            {
+                throw new InvalidOperationException(
+                    "Utilize a operação de desativação ou reativação, informando o motivo.");
+            }
+
             var perfilSolicitado = request.Role ?? throw new InvalidOperationException("Informe o perfil.");
 
             var ehAdministrador = await _userManager.IsInRoleAsync(user, "ADMIN");
@@ -137,7 +144,6 @@ namespace OrexApp.Features.MantainUser.UserService
             user.Email = request.Email.Trim();
             user.UserName = user.Email;
             user.Funcao = request.Funcao.Trim();
-            user.Ativo = request.Ativo;
             user.DtAtualizacao = DateTime.UtcNow;
 
             var resultado = await _userManager.UpdateAsync(user);
@@ -177,7 +183,7 @@ namespace OrexApp.Features.MantainUser.UserService
             return UsersResponse.From(user, new List<string> { perfilNovo });
         }
 
-        public async Task<bool> DeactivatedAsync(string id, string adminId)
+        public async Task<bool> ChangeStatusAsync(string id, string adminId, bool novoStatus, string motivo)
         {
             var user = await _userManager.FindByIdAsync(id);
             
@@ -186,14 +192,34 @@ namespace OrexApp.Features.MantainUser.UserService
                 return false;
             }
 
-            if (id == adminId)
+            if (user.Ativo == novoStatus)
             {
-                throw new InvalidOperationException("Você não pode desativar sua própria conta.");
+                throw new InvalidOperationException(
+                    novoStatus
+                        ? "O usuário já está ativo."
+                        : "O usuário já está desativado.");
             }
 
-            await ValidarUltimoAdministradorAsync(user);
+            if (string.IsNullOrWhiteSpace(motivo) || motivo.Trim().Length > 500)
+            {
+                throw new InvalidOperationException("Informe um motivo com até 500 caracteres.");
+            }
 
-            user.Ativo = false;
+            await using var transacao = await _dbContext.Database.BeginTransactionAsync();
+
+            var ativoAnterior = user.Ativo;
+
+            if (!novoStatus)
+            {
+                if (id == adminId)
+                {
+                    throw new InvalidOperationException("Você não pode desativar sua própria conta.");
+                }
+
+                await ValidarUltimoAdministradorAsync(user);
+            }
+
+            user.Ativo = novoStatus;
             user.DtAtualizacao = DateTime.UtcNow;
             
             var resultado = await _userManager.UpdateAsync(user);
@@ -203,6 +229,19 @@ namespace OrexApp.Features.MantainUser.UserService
                 throw new InvalidOperationException(
                     string.Join("; ", resultado.Errors.Select(e => e.Description)));
             }
+
+            _dbContext.UserStatusHistories.Add(new UserStatusHistory
+            {
+                UsuarioId = user.Id,
+                AdministradorId = adminId,
+                AtivoAnterior = ativoAnterior,
+                AtivoNovo = novoStatus,
+                Motivo = motivo.Trim(),
+                DataAlteracao = DateTime.UtcNow
+            });
+
+            await _dbContext.SaveChangesAsync();
+            await transacao.CommitAsync();
 
             return true;
         }

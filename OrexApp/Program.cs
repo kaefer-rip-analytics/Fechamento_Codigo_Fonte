@@ -20,6 +20,7 @@ using OrexApp.Features.MantainUser.IUserService;
 using OrexApp.Features.MantainUser.UserService;
 
 using Serilog;
+using Microsoft.OpenApi;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 
@@ -49,7 +50,7 @@ var allowedOrigins =
         .GetSection("Cors:AllowedOrigins")
         .Get<string[]>() ?? [];
 
-var cloudflareOrigin = "https://rochester-described-paris-expanded.trycloudflare.com";
+var cloudflareOrigin = "https://luther-shop-buffer-easy.trycloudflare.com";
 
 var origins = allowedOrigins
     .Append(cloudflareOrigin)
@@ -145,6 +146,7 @@ builder.Services
                     if (user is null || !user.Ativo)
                     {
                         context.Fail("Usuário inexistente ou desativado.");
+                        return;
                     }
 
                     if (context.Principal?.Identity is not ClaimsIdentity identity)
@@ -286,7 +288,22 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Informe apenas o token JWT."
+    });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+});
 
 var app = builder.Build();
 

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204204956_InitialCreatePostgres";
+    public override string LastMigrationId => "20261204212950_AdicionarHistoricoStatusUsuario";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -248,6 +248,45 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("OrexApp.Features.MantainUser.UserStatusHistory", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AdministradorId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<bool>("AtivoAnterior")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("AtivoNovo")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("DataAlteracao")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Motivo")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("UsuarioId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AdministradorId");
+
+                b.HasIndex("UsuarioId", "DataAlteracao");
+
+                b.ToTable("UserStatusHistories");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -296,6 +335,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("OrexApp.Features.MantainUser.UserStatusHistory", b =>
+            {
+                b.HasOne("OrexApp.Features.MantainUser.User.Users", null)
+                    .WithMany()
+                    .HasForeignKey("AdministradorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("OrexApp.Features.MantainUser.User.Users", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 #pragma warning restore 612, 618

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
+using OrexApp.Features.MantainUser;
 using OrexApp.Features.MantainUser.User;
 
 namespace OrexApp.Infra.Banco;
@@ -14,10 +15,34 @@ public class ApplicationDbContext : IdentityDbContext<Users>
     }
 
     public DbSet<Users> Users { get; set; }
+    public DbSet<UserStatusHistory> UserStatusHistories { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<UserStatusHistory>(entity =>
+        {
+            entity.ToTable("UserStatusHistories");
+            entity.HasKey(h => h.Id);
+
+            entity.Property(h => h.UsuarioId).IsRequired();
+            entity.Property(h => h.AdministradorId).IsRequired();
+            entity.Property(h => h.Motivo).IsRequired().HasMaxLength(500);
+            entity.Property(h => h.DataAlteracao).IsRequired();
+
+            entity.HasIndex(h => new { h.UsuarioId, h.DataAlteracao });
+
+            entity.HasOne<Users>()
+                .WithMany()
+                .HasForeignKey(h => h.UsuarioId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<Users>()
+                .WithMany()
+                .HasForeignKey(h => h.AdministradorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
         modelBuilder.Entity<Users>(entity =>
         {
