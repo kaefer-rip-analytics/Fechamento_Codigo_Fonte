@@ -73,8 +73,11 @@ namespace OrexApp.Features.MantainUser.UserService
             return UsersResponse.From(user, roles);
         }
 
-        public async Task<UsersResponse> CreateAsync(CreateUsersRequest request)
+        public async Task<UsersResponse> CreateAsync(CreateUsersRequest request, string adminId)
         {
+
+            await using var transacao = await _dbContext.Database.BeginTransactionAsync();
+
             var user = new Users
             {
                 UserName = request.Email.Trim(),
@@ -108,6 +111,26 @@ namespace OrexApp.Features.MantainUser.UserService
                 throw new InvalidOperationException(string.Join("; ", erros));
             }
 
+            _dbContext.Histories.Add(new History
+            {
+                ResponsavelId = adminId,
+                Entidade = "Users",
+                RegistroId = user.Id,
+                Acao = "CRIADO",
+                ValoresNovos = JsonSerializer.Serialize(new
+                {
+                    user.Nome,
+                    user.Email,
+                    user.Funcao,
+                    user.Ativo,
+                    Perfil = new [] { perfil }
+                }),
+                DataEvento = DateTime.UtcNow
+            });
+
+            await _dbContext.SaveChangesAsync();
+            await transacao.CommitAsync();
+
             return UsersResponse.From(user, new List<string> { perfil });
         }
 
@@ -140,6 +163,13 @@ namespace OrexApp.Features.MantainUser.UserService
             }
 
             await using var transacao = await _dbContext.Database.BeginTransactionAsync();
+
+            var dadosAnteriores = JsonSerializer.Serialize(new
+            {
+                user.Nome,
+                user.Email,
+                user.Funcao
+            });
 
             user.Nome = request.Nome.Trim();
             user.Email = request.Email.Trim();
@@ -179,6 +209,28 @@ namespace OrexApp.Features.MantainUser.UserService
                 }
             }
 
+            var dadosNovos = JsonSerializer.Serialize(new
+            {
+                user.Nome,
+                user.Email,
+                user.Funcao
+            });
+
+            if (dadosAnteriores != dadosNovos)
+            {
+                _dbContext.Histories.Add(new History
+                {
+                    ResponsavelId = adminId,
+                    Entidade = "Users",
+                    RegistroId = user.Id,
+                    Acao = "PERFIL_ALTERADO",
+                    ValoresAnteriores = dadosAnteriores,
+                    ValoresNovos = dadosNovos,
+                    DataEvento = DateTime.UtcNow
+                });
+            }
+
+            await _dbContext.SaveChangesAsync();
             await transacao.CommitAsync();
 
             return UsersResponse.From(user, new List<string> { perfilNovo });

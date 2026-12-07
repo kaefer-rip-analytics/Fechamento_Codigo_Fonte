@@ -4,12 +4,14 @@ interface Props {
   users: User[]
   onEditar: (user: User) => void
   onAlterarStatus: (user: User) => void
+  onHistorico: (user: User) => void
 }
 
 export function UserTable({
   users,
   onEditar,
   onAlterarStatus,
+  onHistorico
 }: Props) {
   return (
     <div className="overflow-x-auto rounded-lg bg-white shadow">
@@ -59,6 +61,13 @@ export function UserTable({
                   className="rounded bg-slate-600 px-3 py-1 text-white"
                 >
                   {user.ativo ? 'Desativar' : 'Reativar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onHistorico(user)}
+                  className="rounded bg-slate-600 px-3 py-1 text-white"
+                >
+                  Histórico
                 </button>
               </td>
             </tr>

@@ -76,7 +76,12 @@ namespace OrexApp.Features.MantainUser.UserController
                 if (!ModelState.IsValid)
                     return BadRequest(ModelState);
 
-                var user = await _userService.CreateAsync(dto);
+                var adminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                
+                if (string.IsNullOrWhiteSpace(adminId))
+                    return Unauthorized();
+
+                var user = await _userService.CreateAsync(dto, adminId);
                 return CreatedAtAction(nameof(GetById), new { id = user.Id }, user);
             }
             catch (InvalidOperationException e)
