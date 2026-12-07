@@ -38,6 +38,13 @@ public class ApplicationDbContext : IdentityDbContext<Users>
             entity.Property(a => a.CodigoProposta)
                 .IsRequired().HasMaxLength(100);
 
+            entity.Property(a => a.Numero)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasDefaultValueSql("nextval('\"ApprovalNumberSequence\"')::text")
+                .HasSentinel(string.Empty)
+                .ValueGeneratedOnAdd();
+
             entity.HasIndex(a => a.Numero).IsUnique();
 
             entity.HasIndex(a => a.RevisaoCrmId).IsUnique();
@@ -217,5 +224,10 @@ public class ApplicationDbContext : IdentityDbContext<Users>
 
         modelBuilder.Entity<IdentityUserToken<string>>()
             .ToTable("UserTokens");
+
+        modelBuilder.HasSequence<long>("ApprovalNumberSequence")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
     }
 }
