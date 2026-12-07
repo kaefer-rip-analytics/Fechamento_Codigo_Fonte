@@ -1,10 +1,11 @@
+import { isAxiosError } from 'axios'
 import { useMemo, useState } from 'react'
 import { UserFilters } from '../components/UserFilters'
 import { UserForm } from '../components/UserForm'
 import { UserTable } from '../components/UserTable'
 import { useUpdateUser } from '../hooks/useUpdateUser'
 import { useCreateUser } from '../hooks/useCreateUser'
-import { useDeactivatedUser } from '../hooks/useDeactivatedUser'
+import { useChangeUserStatus } from '../hooks/useChangeUserStatus'
 import { useUser } from '../hooks/useUser'
 import type { UserFilters as Filtros } from '../services/MantainUserService'
 import type { User } from '../types/user'
@@ -34,7 +35,7 @@ export function MantainUserPage({ onLogout }: Props) {
 
   const { atualizar, carregando: atualizando } = useUpdateUser()
 
-  const { inativar } = useDeactivatedUser()
+  const { alterarStatus } = useChangeUserStatus()
 
   async function salvar(dados: UserFormData) {
     
@@ -57,18 +58,39 @@ export function MantainUserPage({ onLogout }: Props) {
     await recarregar()
   }
 
-  async function confirmarInativacao(user: User) {
-    const confirmar = window.confirm(
-      `Deseja inativar o usuário ${user.nome}?`,
-    )
+  async function confirmarAlteracaoStatus(user: User) {
+  const novoStatus = !user.ativo
+  const acao = novoStatus ? 'reativar' : 'desativar'
 
-    if (!confirmar) {
-      return
-    }
+  const motivo = window.prompt(
+    `Informe o motivo para ${acao} ${user.nome}:`,
+  )
 
-    await inativar(user.id)
-    await recarregar()
+  if (motivo === null) return
+
+  const motivoTratado = motivo.trim()
+
+  if (!motivoTratado || motivoTratado.length > 500) {
+    window.alert('Informe um motivo com até 500 caracteres.')
+    return
   }
+
+  try {
+    await alterarStatus(user.id, novoStatus, motivoTratado)
+    await recarregar()
+  } catch (error: unknown) {
+    const resposta = isAxiosError(error)
+      ? error.response?.data
+      : undefined
+
+    const mensagem =
+      typeof resposta === 'string'
+        ? resposta
+        : resposta?.mensagem ?? 'Não foi possível alterar o status.'
+
+    window.alert(mensagem)
+  }
+}
 
   function novoUser() {
     setUserSelecionado(null)
@@ -131,7 +153,7 @@ export function MantainUserPage({ onLogout }: Props) {
           <UserTable
             users={users}
             onEditar={editarUser}
-            onInativar={confirmarInativacao}
+            onAlterarStatus={confirmarAlteracaoStatus}
           />
         )}
       </div>

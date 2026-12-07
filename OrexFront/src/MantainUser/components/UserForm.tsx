@@ -139,6 +139,7 @@ export function UserForm({
           control={control}
           render={({ field }) => (
             <select
+              disabled={Boolean(user)}
               value={field.value ? 'true' : 'false'}
               onChange={(event) => {
                 field.onChange(event.target.value === 'true')

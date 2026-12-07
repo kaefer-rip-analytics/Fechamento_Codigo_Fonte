@@ -3,13 +3,13 @@ import type { User } from '../types/user'
 interface Props {
   users: User[]
   onEditar: (user: User) => void
-  onInativar: (user: User) => void
+  onAlterarStatus: (user: User) => void
 }
 
 export function UserTable({
   users,
   onEditar,
-  onInativar,
+  onAlterarStatus,
 }: Props) {
   return (
     <div className="overflow-x-auto rounded-lg bg-white shadow">
@@ -56,10 +56,10 @@ export function UserTable({
                 {user.ativo && (
                   <button
                     type="button"
-                    onClick={() => onInativar(user)}
-                    className="rounded bg-red-600 px-3 py-1 text-white"
+                    onClick={() => onAlterarStatus(user)}
+                    className="rounded bg-slate-600 px-3 py-1 text-white"
                   >
-                    Inativar
+                    {user.ativo ? 'Desativar' : 'Reativar'}
                   </button>
                 )}
               </td>
