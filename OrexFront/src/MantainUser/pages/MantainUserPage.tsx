@@ -10,6 +10,7 @@ import { useUser } from '../hooks/useUser'
 import type { UserFilters as Filtros } from '../services/MantainUserService'
 import type { User } from '../types/user'
 import type { UserFormData } from '../schemas/userSchema'
+import { HistoryPanel } from '../../MantainHistory/components/HistoryPanel'
 
 interface Props {
   onLogout: () => void
@@ -36,6 +37,8 @@ export function MantainUserPage({ onLogout }: Props) {
   const { atualizar, carregando: atualizando } = useUpdateUser()
 
   const { alterarStatus } = useChangeUserStatus()
+
+  const [historicoUsuarioId, setHistoricoUsuarioId] = useState<string | null>(null)
 
   async function salvar(dados: UserFormData) {
     
@@ -124,6 +127,14 @@ export function MantainUserPage({ onLogout }: Props) {
             onChange={setFiltros}
             onNovo={novoUser}
           />
+
+        {historicoUsuarioId && (
+          <HistoryPanel
+            entidade="Users"
+            registroId={historicoUsuarioId}
+            onFechar={() => setHistoricoUsuarioId(null)}
+          />
+        )}
           
         {mostrarFormulario && (
           <div className="mb-6">
@@ -154,6 +165,7 @@ export function MantainUserPage({ onLogout }: Props) {
             users={users}
             onEditar={editarUser}
             onAlterarStatus={confirmarAlteracaoStatus}
+            onHistorico={(user) => setHistoricoUsuarioId(user.id)}
           />
         )}
       </div>
