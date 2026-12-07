@@ -159,7 +159,7 @@ export function UserForm({
           </p>
         )}
       </div>
-
+    { !user && (
       <div>
         <label className="mb-1 block font-medium">
           Senha
@@ -177,6 +177,7 @@ export function UserForm({
           </p>
         )}
       </div>
+    )}
 
       <div className="flex justify-end gap-3">
         <button

@@ -11,7 +11,7 @@ using OrexApp.Features.MantainUser.DTOs;
 
 namespace OrexApp.Features.MantainUser.UserController
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "ADMIN")]
     [ApiController]
     [Route("api/[controller]")]
     public class UserController : ControllerBase

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-using OrexApp.Features.MantainUser;
+using OrexApp.Features.MantainHistory;
 using OrexApp.Features.MantainUser.User;
 
 namespace OrexApp.Infra.Banco;
@@ -15,33 +15,44 @@ public class ApplicationDbContext : IdentityDbContext<Users>
     }
 
     public DbSet<Users> Users { get; set; }
-    public DbSet<UserStatusHistory> UserStatusHistories { get; set; }
+    public DbSet<History> Histories { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<UserStatusHistory>(entity =>
+        modelBuilder.Entity<History>(entity =>
         {
-            entity.ToTable("UserStatusHistories");
+            // Nome temporário para preservar a tabela existente.
+            entity.ToTable("Histories");
+
             entity.HasKey(h => h.Id);
 
-            entity.Property(h => h.UsuarioId).IsRequired();
-            entity.Property(h => h.AdministradorId).IsRequired();
-            entity.Property(h => h.Motivo).IsRequired().HasMaxLength(500);
-            entity.Property(h => h.DataAlteracao).IsRequired();
+            entity.Property(h => h.Entidade)
+                .IsRequired().HasMaxLength(100);
 
-            entity.HasIndex(h => new { h.UsuarioId, h.DataAlteracao });
+            entity.Property(h => h.RegistroId)
+                .IsRequired().HasMaxLength(450);
 
-            entity.HasOne<Users>()
+            entity.Property(h => h.Acao)
+                .IsRequired().HasMaxLength(100);
+
+            entity.Property(h => h.MetodoHttp).HasMaxLength(10);
+            entity.Property(h => h.Rota).HasMaxLength(1000);
+            entity.Property(h => h.CorrelationId).HasMaxLength(100);
+            entity.Property(h => h.Motivo).HasMaxLength(500);
+
+            entity.HasOne(h => h.Responsavel)
                 .WithMany()
-                .HasForeignKey(h => h.UsuarioId)
+                .HasForeignKey(h => h.ResponsavelId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            entity.HasOne<Users>()
-                .WithMany()
-                .HasForeignKey(h => h.AdministradorId)
-                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(h => new
+            {
+                h.Entidade,
+                h.RegistroId,
+                h.DataEvento
+            });
         });
 
         modelBuilder.Entity<Users>(entity =>
