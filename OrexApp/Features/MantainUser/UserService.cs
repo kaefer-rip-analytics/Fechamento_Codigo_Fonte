@@ -2,7 +2,8 @@ using OrexApp.Features.MantainUser.DTOs.UpdateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.CreateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.UserResponse;
 using OrexApp.Features.MantainUser.User;
-using OrexApp.Features.MantainUser;
+using System.Text.Json;
+using OrexApp.Features.MantainHistory;
 using OrexApp.Features.MantainUser.IUserService;
 using OrexApp.Infra.Banco;
 
@@ -230,14 +231,22 @@ namespace OrexApp.Features.MantainUser.UserService
                     string.Join("; ", resultado.Errors.Select(e => e.Description)));
             }
 
-            _dbContext.UserStatusHistories.Add(new UserStatusHistory
+            _dbContext.Histories.Add(new History
             {
-                UsuarioId = user.Id,
-                AdministradorId = adminId,
-                AtivoAnterior = ativoAnterior,
-                AtivoNovo = novoStatus,
+                ResponsavelId = adminId,
+                Entidade = "Users",
+                RegistroId = user.Id,
+                Acao = novoStatus ? "REATIVADO" : "DESATIVADO",
+                ValoresAnteriores = JsonSerializer.Serialize(new
+                {
+                    Ativo = ativoAnterior
+                }),
+                ValoresNovos = JsonSerializer.Serialize(new
+                {
+                    Ativo = novoStatus
+                }),
                 Motivo = motivo.Trim(),
-                DataAlteracao = DateTime.UtcNow
+                DataEvento = DateTime.UtcNow
             });
 
             await _dbContext.SaveChangesAsync();

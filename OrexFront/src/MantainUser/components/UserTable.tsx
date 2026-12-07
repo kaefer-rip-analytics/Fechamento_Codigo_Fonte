@@ -53,15 +53,13 @@ export function UserTable({
                   Editar
                 </button>
 
-                {user.ativo && (
-                  <button
-                    type="button"
-                    onClick={() => onAlterarStatus(user)}
-                    className="rounded bg-slate-600 px-3 py-1 text-white"
-                  >
-                    {user.ativo ? 'Desativar' : 'Reativar'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onAlterarStatus(user)}
+                  className="rounded bg-slate-600 px-3 py-1 text-white"
+                >
+                  {user.ativo ? 'Desativar' : 'Reativar'}
+                </button>
               </td>
             </tr>
           ))}
