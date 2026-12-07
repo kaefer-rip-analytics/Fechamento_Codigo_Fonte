@@ -10,6 +10,6 @@ namespace OrexApp.Features.MantainUser.IUserService
         Task<UsersResponse?> GetById(string id);
         Task<UsersResponse> CreateAsync(CreateUsersRequest request);
         Task<UsersResponse?> UpdateAsync(string id, UpdateUsersRequest request, string adminId);
-        Task<bool> DeactivatedAsync(string id, string adminId);
+        Task<bool> ChangeStatusAsync(string id, string adminId, bool novoStatus, string motivo);
     }
 }

@@ -12,6 +12,7 @@ namespace OrexApp.Features.MantainUser.DTOs.UpdateUserRequest
         [EmailAddress]
         string Email,
 
+        [Required]
         string Funcao,
 
         [Required]

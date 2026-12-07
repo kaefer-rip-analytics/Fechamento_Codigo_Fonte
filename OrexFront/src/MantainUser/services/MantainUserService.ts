@@ -39,6 +39,13 @@ export async function updateUsers(
   return response.data
 }
 
-export async function deactivatedUsers(id: string): Promise<void> {
-  await api.delete(`/User/${id}`)
+export async function changeUserStatus(
+  id: string,
+  novoStatus: boolean,
+  motivo: string,
+): Promise<void> {
+  await api.patch(`/User/${id}/status`, {
+    novoStatus,
+    motivo,
+  })
 }

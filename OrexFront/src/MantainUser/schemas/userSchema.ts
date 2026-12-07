@@ -4,7 +4,7 @@ export const userSchema = z.object({
   nome: z
     .string()
     .min(3, 'Informe o nome completo')
-    .max(150, 'O nome deve possuir no máximo 150 caracteres'),
+    .max(100, 'O nome deve possuir no máximo 100 caracteres'),
 
   email: z
     .string()

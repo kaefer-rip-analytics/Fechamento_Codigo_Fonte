@@ -7,9 +7,11 @@ using OrexApp.Features.MantainUser.DTOs.CreateUserRequest;
 using OrexApp.Features.MantainUser.DTOs.UserResponse;
 using OrexApp.Features.MantainUser.IUserService;
 
+using OrexApp.Features.MantainUser.DTOs;
+
 namespace OrexApp.Features.MantainUser.UserController
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [ApiController]
     [Route("api/[controller]")]
     public class UserController : ControllerBase
@@ -122,21 +124,23 @@ namespace OrexApp.Features.MantainUser.UserController
         /// <summary>
         /// Somente ADM pode visualizar exclui um usuário por Id
         /// </summary>
-        [HttpDelete("{id}")]
-        public async Task<ActionResult> Inativar(string id, string adminId)
+        [HttpPatch("{id}/status")]
+        public async Task<ActionResult> AlterarStatus(string id, [FromBody] ChangeUserStatusRequest request)
         {
             try
             {
-                await _userService.DeactivatedAsync(id, adminId);
                 var administradorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 if (string.IsNullOrWhiteSpace(administradorId))
                     return Unauthorized();
 
-                var desativado = await _userService.DeactivatedAsync(
-                    id, administradorId);
+                if (request.NovoStatus is not bool novoStatus)
+                    return BadRequest("Informe o novo status.");
 
-                if (!desativado)
+                var alterado = await _userService.ChangeStatusAsync(
+                    id, administradorId, novoStatus, request.Motivo);
+
+                if (!alterado)
                     return NotFound("Usuário não encontrado.");
 
                 return NoContent();
