@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204212950_AdicionarHistoricoStatusUsuario";
+    public override string LastMigrationId => "20261207141021_SubstituirHistoricoStatusPorHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -159,6 +159,67 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserTokens");
             });
 
+        modelBuilder.Entity("OrexApp.Features.MantainHistory.History", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Acao")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("CorrelationId")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime>("DataEvento")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Entidade")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("MetodoHttp")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<string>("Motivo")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("RegistroId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("character varying(450)");
+
+                b.Property<string>("ResponsavelId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Rota")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("ValoresAnteriores")
+                    .HasColumnType("text");
+
+                b.Property<string>("ValoresNovos")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ResponsavelId");
+
+                b.HasIndex("Entidade", "RegistroId", "DataEvento");
+
+                b.ToTable("Histories");
+            });
+
         modelBuilder.Entity("OrexApp.Features.MantainUser.User.Users", b =>
             {
                 b.Property<string>("Id")
@@ -248,45 +309,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
-        modelBuilder.Entity("OrexApp.Features.MantainUser.UserStatusHistory", b =>
-            {
-                var id = b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("AdministradorId")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<bool>("AtivoAnterior")
-                    .HasColumnType("boolean");
-
-                b.Property<bool>("AtivoNovo")
-                    .HasColumnType("boolean");
-
-                b.Property<DateTime>("DataAlteracao")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Motivo")
-                    .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
-
-                b.Property<string>("UsuarioId")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.HasKey("Id");
-
-                b.HasIndex("AdministradorId");
-
-                b.HasIndex("UsuarioId", "DataAlteracao");
-
-                b.ToTable("UserStatusHistories");
-            });
-
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -338,19 +360,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("OrexApp.Features.MantainUser.UserStatusHistory", b =>
+        modelBuilder.Entity("OrexApp.Features.MantainHistory.History", b =>
             {
-                b.HasOne("OrexApp.Features.MantainUser.User.Users", null)
+                b.HasOne("OrexApp.Features.MantainUser.User.Users", "Responsavel")
                     .WithMany()
-                    .HasForeignKey("AdministradorId")
+                    .HasForeignKey("ResponsavelId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("OrexApp.Features.MantainUser.User.Users", null)
-                    .WithMany()
-                    .HasForeignKey("UsuarioId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                b.Navigation("Responsavel");
             });
 #pragma warning restore 612, 618
     }
