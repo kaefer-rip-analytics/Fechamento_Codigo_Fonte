@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { LoginPage } from './src/MantainAuth/pages/LoginPage'
 
-import { MantainUserPage } from './src/MantainUser/pages/MantainUserPage'
+import { ApprovalRoutes } from './src/MantainApproval/ApprovalRoutes'
 
 import { ChangePasswordPage } from './src/MantainAuth/pages/ChangePasswordPage'
 
@@ -15,6 +15,9 @@ function App() {
   ] = useState(isAuthenticated())
 
   const usuario = getAuthenticatedUser()
+
+  const isAdmin = usuario?.roles.includes('ADMIN') ?? false
+  const mockMode = import.meta.env.VITE_USE_APPROVAL_MOCKS === 'true'
   
   function sair() {
     logout()
@@ -47,7 +50,7 @@ function App() {
     )
   }
 
-  if (!usuario?.roles.includes('ADMIN')) {
+  if (!isAdmin && !mockMode) {
   return (
     <main className="p-6">
       <p>Você não possui acesso à administração de usuários.</p>
@@ -59,8 +62,9 @@ function App() {
   }
 
   return (
-    <MantainUserPage
+    <ApprovalRoutes
     onLogout={sair}
+    isAdmin={isAdmin}
     />
   )
 }

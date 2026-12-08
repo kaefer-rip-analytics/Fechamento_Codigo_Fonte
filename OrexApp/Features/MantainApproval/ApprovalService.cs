@@ -282,6 +282,37 @@ public class ApprovalService : IApprovalService
                 _ => 5
             };
 
+        if (aprovacao is null)
+        {
+            aprovacao = new Approval
+            {
+                OportunidadeCrmId = request.OportunidadeCrmId,
+                RevisaoCrmId = request.RevisaoCrmId,
+                CodigoProposta = request.CodigoProposta.Trim(),
+                Revisao = request.Revisao,
+                OrcamentistaId = orcamentista.Id,
+                Encerrada = false,
+                DataCriacao = DateTime.UtcNow
+            };
+
+            _dbContext.Aprovacoes.Add(aprovacao);
+        }
+
+        var novaVersao = new Versao
+        {
+            Aprovacao = aprovacao,
+            Numero = (ultimaVersao?.Numero ?? 0) + 1,
+            Status = StatusVersao.EM_PREPARACAO,
+            OrcamentoJson = request.Orcamento.GetRawText(),
+            QuantidadeMinimaAprovadores = quantidadeMinima,
+            Comparativo = ultimaVersao?.Comparativo,
+            Premissas = ultimaVersao?.Premissas,
+            Observacoes = ultimaVersao?.Observacoes,
+            DataCriacao = DateTime.UtcNow
+        };
+
+        _dbContext.Versoes.Add(novaVersao);
+
         throw new NotImplementedException("A persistência do recebimento ainda não foi implementada.");
     }
 }
