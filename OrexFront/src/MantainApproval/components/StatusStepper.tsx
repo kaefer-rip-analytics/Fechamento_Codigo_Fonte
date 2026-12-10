@@ -44,9 +44,6 @@ export default function StatusStepper({ currentStatus, counts = {} }: StatusStep
             <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-blue-300/80">Fluxo do processo</div>
             <h3 className="font-display text-white text-xl md:text-2xl font-bold mt-1">Andamento da Aprovação OREX</h3>
           </div>
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> ao vivo
-          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3 md:gap-6 relative">

@@ -14,14 +14,14 @@ interface Card {
   label: string;
   icon: LucideIcon;
   route: string;
-  cls: string;
+  cor: string;
 }
 
 const CARDS: Card[] = [
-  { status: "NAO_ENVIADO", label: "Não Enviados", icon: FileEdit, route: "/nao-enviados", cls: "text-slate-600 bg-slate-100" },
-  { status: "AGUARDANDO_APROVACAO", label: "Aguardando", icon: Send, route: "/enviados", cls: "text-amber-700 bg-amber-50" },
-  { status: "APROVADO", label: "Aprovados", icon: CheckCircle2, route: "/aprovados", cls: "text-emerald-700 bg-emerald-50" },
-  { status: "REJEITADO", label: "Rejeitados", icon: XCircle, route: "/nao-aprovados", cls: "text-rose-700 bg-rose-50" },
+  { status: "NAO_ENVIADO", label: "Não Enviados", icon: FileEdit, route: "/nao-enviados", cor: "#64748b" },
+  { status: "AGUARDANDO_APROVACAO", label: "Aguardando", icon: Send, route: "/enviados", cor: "#f59e0b" },
+  { status: "APROVADO", label: "Aprovados", icon: CheckCircle2, route: "/aprovados", cor: "#10b981" },
+  { status: "REJEITADO", label: "Rejeitados", icon: XCircle, route: "/nao-aprovados", cor: "#ef4444" },
 ];
 
 const lastActivity = (b: Approval) => b.dataEncerramento ?? b.dataEnvio ?? b.dataCriacao;
@@ -46,33 +46,73 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto" data-testid="dashboard-page">
-      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-        <div className="flex items-center gap-2 text-blue-600 mb-2">
-          <LayoutDashboard className="w-4 h-4" />
-          <span className="text-xs font-bold uppercase tracking-widest">Visão geral</span>
-        </div>
-        <h1 className="font-display text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">Dashboard</h1>
-        <p className="text-slate-500 mt-2 text-sm">Resumo dos orçamentos em cada etapa da aprovação OREX.</p>
-      </motion.div>
+      <div className="mb-2 flex items-center gap-2 text-blue-600">
+        <LayoutDashboard className="h-4 w-4" />
+        <span className="text-xs font-bold uppercase tracking-widest">
+          Visão operacional
+        </span>
+      </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-8">
+      <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
+        Dashboard OREX
+      </h1>
+
+      <p className="mt-2 text-sm text-slate-500 md:text-base">
+        Acompanhe em tempo real todos os orçamentos e seu estágio no fluxo de aprovação.
+      </p>
+
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {CARDS.map((c, i) => {
           const Icon = c.icon;
+          const quantidade = counts[c.status];
+
           return (
-            <motion.div key={c.status} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+            <motion.div
+              key={c.status}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 }}
+            >
               <Link
                 to={c.route}
                 data-testid={`kpi-${c.status}`}
-                className="block bg-white rounded-2xl border border-slate-200 p-5 card-hover"
+                className="relative block h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 transition duration-200 hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-slate-400">{c.label}</span>
-                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${c.cls}`}>
-                    <Icon className="w-4 h-4" />
+                <div
+                  aria-hidden="true"
+                  className="absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-10"
+                  style={{ backgroundColor: c.cor }}
+                />
+
+                <div className="relative">
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-md"
+                    style={{ backgroundColor: c.cor }}
+                  >
+                    <Icon className="h-5 w-5" />
                   </span>
+
+                  <div className="mt-4 flex items-baseline gap-2">
+                    <span className="font-display text-4xl font-extrabold tracking-tight text-slate-900">
+                      {quantidade}
+                    </span>
+
+                    <span className="text-xs text-slate-400">
+                      {quantidade === 1 ? "orçamento" : "orçamentos"}
+                    </span>
+                  </div>
+
+                  <p
+                    className="mt-1 text-sm font-medium"
+                    style={{ color: c.cor }}
+                  >
+                    {c.label}
+                  </p>
+
+                  <div className="mt-3 border-t border-slate-100 pt-3 font-mono text-xs text-slate-500">
+                    {formatBRL(totals[c.status])}
+                  </div>
                 </div>
-                <div className="font-display text-3xl font-extrabold text-slate-900 mt-2">{counts[c.status]}</div>
-                <div className="font-mono text-xs text-slate-500 mt-1">{formatBRL(totals[c.status])}</div>
               </Link>
             </motion.div>
           );
