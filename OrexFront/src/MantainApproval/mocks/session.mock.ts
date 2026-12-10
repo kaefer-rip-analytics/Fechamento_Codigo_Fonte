@@ -26,6 +26,6 @@ type MockOperatorRole =
 // Separado do seletor atual, que simula quem registra decisões.
 export const mockOperator = {
   userId: orcamentistaMock.id,
-  role: 'ORCAMENTISTA' as MockOperatorRole,
+  role: 'ADMIN' as MockOperatorRole,
   ativo: true,
 }

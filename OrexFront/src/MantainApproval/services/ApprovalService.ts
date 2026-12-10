@@ -1,6 +1,6 @@
 import type { Approval, ApprovalStatus, Approver, ApprovalHistory, ApprovalAttachment} from '../types/approval'
 import { approvalsMock, minimoAprovadores } from '../mocks/approvals.mock'
-import { approversMock } from '../mocks/approvers.mock'
+import { approversMock, isMockUserActive } from '../mocks/approvers.mock'
 import { approvalHistoryMock } from '../mocks/approvalHistory.mock'
 import { approvalVersionsMock } from '../mocks/approvalVersions.mock'
 import { mockApproverId, setMockApproverId, mockOperator } from '../mocks/session.mock'
@@ -33,6 +33,7 @@ function isMockOwner(approval: Approval): boolean {
   return (
     useMocks &&
     mockOperator.ativo &&
+    isMockUserActive(mockOperator.userId) &&
     mockOperator.role === 'ORCAMENTISTA' &&
     mockOperator.userId === approval.orcamentistaId
   )
@@ -46,31 +47,49 @@ function validateMockOwner(approval: Approval): void {
   }
 }
 
-function canMockRead(approval: Approval): boolean {
-  if (!useMocks || !mockOperator.ativo) return false
+function canMockReadVersion(dados: Approval): boolean {
+  if (
+    !useMocks ||
+    !mockOperator.ativo ||
+    !isMockUserActive(mockOperator.userId)
+  ) {
+    return false
+  }
 
-  if (mockOperator.role === 'ADMIN') return true
-  if (isMockOwner(approval)) return true
+  if (mockOperator.role === 'ADMIN' || isMockOwner(dados)) {
+    return true
+  }
 
-  const participou = (dados: Approval) =>
+  return (
     dados.versaoStatus !== 'EM_PREPARACAO' &&
     dados.aprovadores.some(a => a.id === mockOperator.userId)
-
-  // Acesso automático, independentemente do perfil.
-  return participou(approval) || versions.some(
-    v => v.approvalId === approval.id && participou(v.dados),
   )
 }
 
-function validateMockRead(approvalId: number): Approval {
-  const approval = approvals.find(a => a.id === approvalId)
+function getVisibleMockApproval(id: number): Approval | undefined {
+  const atual = approvals.find(a => a.id === id)
 
-  // Não revelar a existência de registros sem autorização.
-  if (!approval || !canMockRead(approval)) {
+  if (!atual) return undefined
+  if (canMockReadVersion(atual)) return atual
+
+  // Retorna somente a última fotografia autorizada,
+  // nunca os dados da preparação atual.
+  return versions
+    .filter(v =>
+      v.approvalId === id &&
+      canMockReadVersion(v.dados),
+    )
+    .sort((a, b) => b.numero - a.numero)[0]?.dados
+}
+
+function validateMockRead(id: number): Approval {
+  const dados = getVisibleMockApproval(id)
+
+  if (!dados) {
     throw new Error('Aprovação não encontrada ou acesso não autorizado.')
   }
 
-  return approval
+  return dados
 }
 
 export const ApprovalService = {
@@ -86,23 +105,27 @@ export const ApprovalService = {
     versaoId: number,
   ): Promise<ApprovalAttachment[]> {
     if (!useMocks) {
-      // API REAL: consultar anexos da versão.
+      // API REAL: consultar anexos com autorização por versão.
       throw new Error('Consulta de anexos na API ainda não implementada.')
     }
 
-    const approval = validateMockRead(approvalId)
+    const atual = approvals.find(a => a.id === approvalId)
 
-    const versaoExiste =
-      approval.versaoId === versaoId ||
-      versions.some(v =>
-        v.approvalId === approvalId && v.versaoId === versaoId,
-      )
+    const dados = atual?.versaoId === versaoId
+      ? atual
+      : versions.find(v =>
+          v.approvalId === approvalId &&
+          v.versaoId === versaoId,
+        )?.dados
 
-    if (!versaoExiste) throw new Error('Versão não encontrada.')
+    if (!dados || !canMockReadVersion(dados)) {
+      throw new Error('Versão não encontrada ou acesso não autorizado.')
+    }
 
     return structuredClone(
-      attachments.filter(
-        item => item.approvalId === approvalId && item.versaoId === versaoId,
+      attachments.filter(item =>
+        item.approvalId === approvalId &&
+        item.versaoId === versaoId,
       ),
     )
   },
@@ -202,15 +225,28 @@ export const ApprovalService = {
 
   async getHistory(approvalId: number): Promise<ApprovalHistory[]> {
     if (!useMocks) {
-      // API REAL: implementar consulta do histórico da aprovação.
+      // API REAL: retornar eventos das versões autorizadas pelo backend.
       throw new Error('Histórico na API ainda não implementado.')
     }
 
     validateMockRead(approvalId)
 
+    const atual = approvals.find(a => a.id === approvalId)
+
     return structuredClone(
       history
-        .filter(item => item.approvalId === approvalId)
+        .filter(item => {
+          if (item.approvalId !== approvalId) return false
+
+          const dados = atual?.versaoId === item.versaoId
+            ? atual
+            : versions.find(v =>
+                v.approvalId === approvalId &&
+                v.versaoId === item.versaoId,
+              )?.dados
+
+          return dados !== undefined && canMockReadVersion(dados)
+        })
         .sort((a, b) => b.dataEvento.localeCompare(a.dataEvento)),
     )
   },
@@ -221,11 +257,12 @@ export const ApprovalService = {
       throw new Error('Consulta de aprovações na API ainda não implementada.')
     }
 
-    return structuredClone(
-      approvals.filter(item =>
-        canMockRead(item) && (!status || item.status === status),
-      ),
-    )
+    const visiveis = approvals
+      .map(item => getVisibleMockApproval(item.id))
+      .filter((item): item is Approval => item !== undefined)
+      .filter(item => !status || item.status === status)
+
+    return structuredClone(visiveis)
   },
 
   async getById(id: number): Promise<Approval> {
@@ -253,6 +290,7 @@ export const ApprovalService = {
 
     return structuredClone(
       approversMock.filter(item =>
+        isMockUserActive(item.id) &&
         `${item.nome} ${item.email} ${item.funcao}`
           .toLocaleLowerCase('pt-BR')
           .includes(term),
@@ -288,6 +326,10 @@ export const ApprovalService = {
 
     const selected = approversMock.filter(item => ids.has(item.id))
 
+    if (selected.some(user => !isMockUserActive(user.id))) {
+      throw new Error('Substitua os aprovadores desativados.')
+    }
+
     approval.quantidadeMinimaAprovadores = minimoAprovadores(
       approval.tipoValor,
       approval.valorTotal,
@@ -316,6 +358,7 @@ export const ApprovalService = {
       id: crypto.randomUUID(),
       approvalId: id,
       acao: 'ENVIADA',
+      versaoId: approval.versaoId,
       descricao: `Versão ${approval.versaoNumero} enviada para ${selected.length} aprovador(es).`,
       responsavel: 'Orçamentista demonstrativo',
       dataEvento: approval.dataEnvio,
@@ -356,6 +399,10 @@ export const ApprovalService = {
       throw new Error('Esta versão não permite decisões.')
     }
 
+    if (!isMockUserActive(mockApproverId)) {
+      throw new Error('Usuário desativado não pode registrar decisões.')
+    }
+
     const approver = approval.aprovadores.find(
       item => item.id === mockApproverId,
     )
@@ -394,6 +441,7 @@ export const ApprovalService = {
       id: crypto.randomUUID(),
       approvalId: id,
       acao: 'DECISAO_REGISTRADA',
+      versaoId: approval.versaoId,
       descricao: `Versão ${approval.versaoNumero}: ${decisao}.${text ? ` Comentário: ${text}` : ''}`,
       responsavel: approver.nome,
       dataEvento: now,
@@ -408,12 +456,15 @@ export const ApprovalService = {
 
     const approval = approvals.find(item => item.id === id)
 
-    return approval?.versaoId === versaoId &&
-      approval.status === 'AGUARDANDO_APROVACAO' &&
-      approval.versaoStatus === 'ENVIADA' &&
-      approval.aprovadores.some(
-        a => a.id === mockApproverId && a.decisao === 'PENDENTE',
-      )
+    
+
+   return isMockUserActive(mockApproverId) && 
+    approval?.versaoId === versaoId &&
+    approval.status === 'AGUARDANDO_APROVACAO' &&
+    approval.versaoStatus === 'ENVIADA' &&
+    approval.aprovadores.some(
+      a => a.id === mockApproverId && a.decisao === 'PENDENTE',
+    )
   },
 
   async updatePreparation(
@@ -454,6 +505,10 @@ export const ApprovalService = {
 
     const selected = approversMock.filter(item => ids.has(item.id))
 
+    if (selected.some(user => !isMockUserActive(user.id))) {
+      throw new Error('Substitua os aprovadores desativados.')
+    }
+
     if (selected.length !== ids.size) {
       throw new Error('Um ou mais aprovadores são inválidos.')
     }
@@ -489,6 +544,7 @@ export const ApprovalService = {
       id: crypto.randomUUID(),
       approvalId: approval.id,
       acao: 'PREPARACAO_ALTERADA',
+      versaoId: approval.versaoId,
       descricao: 'Aprovadores ou campos opcionais alterados.',
       responsavel: 'Orçamentista demonstrativo',
       dataEvento: new Date().toISOString(),
@@ -532,6 +588,7 @@ export const ApprovalService = {
       id: crypto.randomUUID(),
       approvalId: id,
       acao: 'CANCELADA',
+      versaoId: approval.versaoId,
       descricao: `Versão ${approval.versaoNumero} cancelada. Motivo: ${reason}`,
       responsavel: 'Orçamentista demonstrativo',
       dataEvento: now,
@@ -544,9 +601,14 @@ export const ApprovalService = {
       throw new Error('Consulta de versões na API ainda não implementada.')
     }
 
+    validateMockRead(approvalId)
+
     return structuredClone(
       versions
-        .filter(item => item.approvalId === approvalId)
+        .filter(item =>
+          item.approvalId === approvalId &&
+          canMockReadVersion(item.dados),
+        )
         .sort((a, b) => b.numero - a.numero),
     )
   },

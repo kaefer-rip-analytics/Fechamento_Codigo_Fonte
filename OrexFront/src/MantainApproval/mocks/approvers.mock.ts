@@ -48,3 +48,13 @@ export const approversMock: Approver[] = [
   // Aparece na pesquisa para validar a regra "orçamentista não aprova o próprio orçamento".
   orcamentistaMock,
 ]
+
+// MOCK: adicione IDs aqui para simular desativação no OREX.
+export const inactiveMockUserIds = new Set<string>()
+
+export function isMockUserActive(id: string): boolean {
+  return (
+    approversMock.some(user => user.id === id) &&
+    !inactiveMockUserIds.has(id)
+  )
+}

@@ -56,6 +56,7 @@ export interface Approval {
 export interface ApprovalHistory {
   id: string
   approvalId: number
+  versaoId: number
   acao: 'PREPARACAO_ALTERADA' | 'ENVIADA' | 'CANCELADA' | 'DECISAO_REGISTRADA'
   descricao: string
   responsavel: string
