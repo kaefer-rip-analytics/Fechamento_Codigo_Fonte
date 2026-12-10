@@ -330,35 +330,6 @@ export const ApprovalService = {
       ) === true
   },
 
-  async cancelSend(id: number): Promise<void> {
-    if (!useMocks) {
-      // API REAL: implementar cancelamento do envio.
-      throw new Error('Cancelamento na API ainda não implementado.')
-    }
-
-    const approval = approvals.find(item => item.id === id)
-
-    if (!approval) throw new Error('Aprovação não encontrada.')
-    if (approval.status !== 'AGUARDANDO_APROVACAO') {
-      throw new Error('Somente envios aguardando aprovação podem ser cancelados.')
-    }
-
-    // MOCK: a versão enviada fica cancelada e uma nova versão volta à preparação,
-    // mantendo comparativo, premissas e observações.
-    approval.versaoId = Math.max(...approvals.map(item => item.versaoId)) + 1
-    approval.versaoNumero += 1
-    approval.status = 'NAO_ENVIADO'
-    approval.aprovadores = []
-    approval.dataEnvio = undefined
-    approval.dataEncerramento = undefined
-
-    const snapshot = versions.find(item => item.versaoId === approval.versaoId)
-
-    if (snapshot) {
-      snapshot.dados = structuredClone(approval)
-    }
-  },
-
   async updatePreparation(
     id: number,
     data: Pick<Approval, 'comparativo' | 'premissas' | 'observacoes'>,
@@ -420,6 +391,9 @@ export const ApprovalService = {
     approval.versaoStatus = 'CANCELADA'
     approval.motivoCancelamento = reason
     approval.dataEncerramento = now
+
+    const snapshot = versions.find(v => v.versaoId === approval.versaoId)
+    if (snapshot) snapshot.dados = structuredClone(approval)
 
     // Decisões preservadas, mas sem efeito na versão cancelada.
     history.push({
