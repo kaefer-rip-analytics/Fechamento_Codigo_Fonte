@@ -3,13 +3,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApprovalService } from '../services/ApprovalService'
 import type { ApprovalStatus } from '../types/approval'
 import { emptyCounts } from '../lib/format'
+import { mockOperator } from '../mocks/session.mock'
 
 export const approvalsQueryKey = ['approvals'] as const
 
 export function useApprovals(status?: ApprovalStatus) {
   const queryClient = useQueryClient()
   const query = useQuery({
-    queryKey: approvalsQueryKey,
+    queryKey: [
+      ...approvalsQueryKey,
+      mockOperator.userId,
+      mockOperator.role,
+      mockOperator.ativo,
+    ],
     queryFn: () => ApprovalService.getAll(),
   })
 

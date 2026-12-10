@@ -3,9 +3,17 @@ import { approvalsMock, minimoAprovadores } from '../mocks/approvals.mock'
 import { approversMock } from '../mocks/approvers.mock'
 import { approvalHistoryMock } from '../mocks/approvalHistory.mock'
 import { approvalVersionsMock } from '../mocks/approvalVersions.mock'
-import { mockApproverId, setMockApproverId } from '../mocks/session.mock'
+import { mockApproverId, setMockApproverId, mockOperator } from '../mocks/session.mock'
 import { attachmentsMock } from '../mocks/attachments.mock'
+// Ativar junto com a implementação real:
+// import { api } from '../../services/api'
 
+export interface UpdatePreparationRequest {
+  aprovadoresIds: string[]
+  comparativo: string | null
+  premissas: string | null
+  observacoes: string | null
+}
 
 const useMocks = import.meta.env.VITE_USE_APPROVAL_MOCKS === 'true'
 
@@ -21,7 +29,57 @@ const versions = structuredClone(approvalVersionsMock)
 // MOCK: substituir pela persistência de anexos na API.
 const attachments: ApprovalAttachment[] = structuredClone(attachmentsMock)
 
+function isMockOwner(approval: Approval): boolean {
+  return (
+    useMocks &&
+    mockOperator.ativo &&
+    mockOperator.role === 'ORCAMENTISTA' &&
+    mockOperator.userId === approval.orcamentistaId
+  )
+}
+
+function validateMockOwner(approval: Approval): void {
+  if (!isMockOwner(approval)) {
+    throw new Error(
+      'Somente o Orçamentista responsável pode alterar esta aprovação.',
+    )
+  }
+}
+
+function canMockRead(approval: Approval): boolean {
+  if (!useMocks || !mockOperator.ativo) return false
+
+  if (mockOperator.role === 'ADMIN') return true
+  if (isMockOwner(approval)) return true
+
+  const participou = (dados: Approval) =>
+    dados.versaoStatus !== 'EM_PREPARACAO' &&
+    dados.aprovadores.some(a => a.id === mockOperator.userId)
+
+  // Acesso automático, independentemente do perfil.
+  return participou(approval) || versions.some(
+    v => v.approvalId === approval.id && participou(v.dados),
+  )
+}
+
+function validateMockRead(approvalId: number): Approval {
+  const approval = approvals.find(a => a.id === approvalId)
+
+  // Não revelar a existência de registros sem autorização.
+  if (!approval || !canMockRead(approval)) {
+    throw new Error('Aprovação não encontrada ou acesso não autorizado.')
+  }
+
+  return approval
+}
+
 export const ApprovalService = {
+
+  canManage(approval: Approval): boolean {
+    // REAL: utilizar permissões calculadas pelo backend.
+    // Até a integração ser implementada, não liberar ações reais.
+    return isMockOwner(approval)
+  },
 
   async getAttachments(
     approvalId: number,
@@ -31,6 +89,16 @@ export const ApprovalService = {
       // API REAL: consultar anexos da versão.
       throw new Error('Consulta de anexos na API ainda não implementada.')
     }
+
+    const approval = validateMockRead(approvalId)
+
+    const versaoExiste =
+      approval.versaoId === versaoId ||
+      versions.some(v =>
+        v.approvalId === approvalId && v.versaoId === versaoId,
+      )
+
+    if (!versaoExiste) throw new Error('Versão não encontrada.')
 
     return structuredClone(
       attachments.filter(
@@ -54,6 +122,8 @@ export const ApprovalService = {
     if (!approval || approval.versaoId !== versaoId) {
       throw new Error('Versão não encontrada.')
     }
+
+    validateMockOwner(approval)
 
     if (approval.versaoStatus !== 'EM_PREPARACAO') {
       throw new Error('Anexos só podem ser adicionados durante a preparação.')
@@ -117,6 +187,8 @@ export const ApprovalService = {
       throw new Error('A remoção exige uma versão em preparação.')
     }
 
+    validateMockOwner(approval)
+
     const index = attachments.findIndex(item =>
       item.id === attachmentId &&
       item.approvalId === approvalId &&
@@ -134,6 +206,8 @@ export const ApprovalService = {
       throw new Error('Histórico na API ainda não implementado.')
     }
 
+    validateMockRead(approvalId)
+
     return structuredClone(
       history
         .filter(item => item.approvalId === approvalId)
@@ -148,7 +222,9 @@ export const ApprovalService = {
     }
 
     return structuredClone(
-      status ? approvals.filter(item => item.status === status) : approvals,
+      approvals.filter(item =>
+        canMockRead(item) && (!status || item.status === status),
+      ),
     )
   },
 
@@ -164,7 +240,7 @@ export const ApprovalService = {
       throw new Error('Aprovação não encontrada.')
     }
 
-    return structuredClone(approval)
+    return structuredClone(validateMockRead(id))
   },
 
   async getApprovers(search = ''): Promise<Approver[]> {
@@ -193,6 +269,9 @@ export const ApprovalService = {
     const approval = approvals.find(item => item.id === id)
 
     if (!approval) throw new Error('Aprovação não encontrada.')
+
+    validateMockOwner(approval)
+
     if (approval.status !== 'NAO_ENVIADO' || approval.versaoStatus !== 'EM_PREPARACAO') {
       throw new Error('A operação exige uma versão em preparação.')
     }
@@ -253,6 +332,7 @@ export const ApprovalService = {
 
   async decide(
     id: number,
+    versaoId: number,
     decisao: 'APROVADO' | 'REJEITADO',
     comentario = '',
   ): Promise<void> {
@@ -264,6 +344,10 @@ export const ApprovalService = {
     const approval = approvals.find(item => item.id === id)
 
     if (!approval) throw new Error('Aprovação não encontrada.')
+
+    if (approval.versaoId !== versaoId) {
+      throw new Error('A versão mudou. Atualize a aprovação antes de decidir.')
+    }
 
     if (
       approval.status !== 'AGUARDANDO_APROVACAO' ||
@@ -316,7 +400,7 @@ export const ApprovalService = {
     })
   },
 
-  async canDecide(id: number): Promise<boolean> {
+  async canDecide(id: number, versaoId: number): Promise<boolean> {
     if (!useMocks) {
       // API REAL: consultar permissão retornada pelo backend.
       throw new Error('Consulta de permissão ainda não implementada.')
@@ -324,42 +408,88 @@ export const ApprovalService = {
 
     const approval = approvals.find(item => item.id === id)
 
-    return approval?.versaoStatus === 'ENVIADA' &&
+    return approval?.versaoId === versaoId &&
+      approval.status === 'AGUARDANDO_APROVACAO' &&
+      approval.versaoStatus === 'ENVIADA' &&
       approval.aprovadores.some(
         a => a.id === mockApproverId && a.decisao === 'PENDENTE',
-      ) === true
+      )
   },
 
   async updatePreparation(
-    id: number,
-    data: Pick<Approval, 'comparativo' | 'premissas' | 'observacoes'>,
+    versaoId: number,
+    data: UpdatePreparationRequest,
   ): Promise<void> {
     if (!useMocks) {
-      // API REAL: utilizar o endpoint de edição da preparação.
-      throw new Error('Edição na API ainda não implementada.')
+      /*
+      await api.put(
+        `/approval/versoes/${versaoId}/preparacao`,
+        data,
+      )
+      return
+      */
+
+      throw new Error('Edição na API ainda desativada.')
     }
 
-    const approval = approvals.find(item => item.id === id)
+    const approval = approvals.find(item => item.versaoId === versaoId)
 
-    if (!approval) throw new Error('Aprovação não encontrada.')
-    if (approval.status !== 'NAO_ENVIADO' || approval.versaoStatus !== 'EM_PREPARACAO') {
-        throw new Error('Somente aprovações em preparação podem ser editadas.')
+    if (!approval) throw new Error('Versão não encontrada.')
+
+    validateMockOwner(approval)
+
+    if (approval.versaoStatus !== 'EM_PREPARACAO') {
+      throw new Error('Somente versões em preparação podem ser editadas.')
     }
 
-    const changed =
-      approval.comparativo !== data.comparativo ||
-      approval.premissas !== data.premissas ||
-      approval.observacoes !== data.observacoes
+    const ids = new Set(data.aprovadoresIds)
 
-    if (!changed) return
+    if (ids.size !== data.aprovadoresIds.length) {
+      throw new Error('Existem aprovadores duplicados.')
+    }
 
-    Object.assign(approval, data)
+    if (ids.has(approval.orcamentistaId)) {
+      throw new Error('O orçamentista não pode aprovar o próprio orçamento.')
+    }
+
+    const selected = approversMock.filter(item => ids.has(item.id))
+
+    if (selected.length !== ids.size) {
+      throw new Error('Um ou mais aprovadores são inválidos.')
+    }
+
+    const textos = {
+      comparativo: data.comparativo ?? '',
+      premissas: data.premissas ?? '',
+      observacoes: data.observacoes ?? '',
+    }
+
+    const anteriores = JSON.stringify({
+      aprovadoresIds: approval.aprovadores.map(a => a.id).sort(),
+      comparativo: approval.comparativo,
+      premissas: approval.premissas,
+      observacoes: approval.observacoes,
+    })
+
+    const novos = JSON.stringify({
+      aprovadoresIds: [...ids].sort(),
+      ...textos,
+    })
+
+    if (anteriores === novos) return
+
+    Object.assign(approval, textos)
+
+    approval.aprovadores = selected.map(item => ({
+      ...item,
+      decisao: 'PENDENTE' as const,
+    }))
 
     history.push({
       id: crypto.randomUUID(),
-      approvalId: id,
+      approvalId: approval.id,
       acao: 'PREPARACAO_ALTERADA',
-      descricao: 'Comparativo, Premissas ou Observações alterados.',
+      descricao: 'Aprovadores ou campos opcionais alterados.',
       responsavel: 'Orçamentista demonstrativo',
       dataEvento: new Date().toISOString(),
     })
@@ -376,6 +506,8 @@ export const ApprovalService = {
 
     if (!approval) throw new Error('Aprovação não encontrada.')
 
+    validateMockOwner(approval)
+    
     if (
       approval.status !== 'AGUARDANDO_APROVACAO' ||
       approval.versaoStatus !== 'ENVIADA'

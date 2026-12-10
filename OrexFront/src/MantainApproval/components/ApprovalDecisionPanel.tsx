@@ -4,10 +4,11 @@ import type { Approver } from '../types/approval'
 
 interface Props {
   approvalId: number
+  versaoId: number,
   onDecided: () => Promise<void>
 }
 
-export function ApprovalDecisionPanel({ approvalId, onDecided }: Props) {
+export function ApprovalDecisionPanel({ approvalId, versaoId, onDecided }: Props) {
     const [allowed, setAllowed] = useState(false)
     const [comment, setComment] = useState('')
     const [saving, setSaving] = useState(false)
@@ -38,7 +39,7 @@ export function ApprovalDecisionPanel({ approvalId, onDecided }: Props) {
     useEffect(() => {
         let active = true
 
-        ApprovalService.canDecide(approvalId)
+        ApprovalService.canDecide(approvalId, versaoId)
         .then(value => {
             if (active) setAllowed(value)
         })
@@ -51,14 +52,14 @@ export function ApprovalDecisionPanel({ approvalId, onDecided }: Props) {
         return () => {
         active = false
         }
-    }, [approvalId])
+    }, [approvalId, versaoId])
 
     async function decide(status: 'APROVADO' | 'REJEITADO') {
         setSaving(true)
         setError('')
 
         try {
-        await ApprovalService.decide(approvalId, status, comment)
+        await ApprovalService.decide(approvalId, versaoId, status, comment)
         setAllowed(false)
         await onDecided()
         } catch (err: unknown) {
@@ -85,7 +86,7 @@ export function ApprovalDecisionPanel({ approvalId, onDecided }: Props) {
                 try {
                 ApprovalService.setTestApprover(id)
                 setTestUserId(id)
-                setAllowed(await ApprovalService.canDecide(approvalId))
+                setAllowed(await ApprovalService.canDecide(approvalId, versaoId))
                 } catch (err: unknown) {
                 setError(err instanceof Error ? err.message : 'Erro ao trocar conta.')
                 }

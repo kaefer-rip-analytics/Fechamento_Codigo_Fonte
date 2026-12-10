@@ -43,7 +43,7 @@ export default function BudgetDetailDialog({ approval, open, onOpenChange, onUpd
 
   const rejection = rejectionOf(approval);
   const awaiting = approval.status === "AGUARDANDO_APROVACAO";
-  const canCancel = allowAction && awaiting && approval.versaoStatus === "ENVIADA";
+  const canCancel = allowAction && ApprovalService.canManage(approval) && awaiting && approval.versaoStatus === "ENVIADA";
   const canRetake = allowAction && mockMode && (approval.versaoStatus === "CANCELADA" || approval.versaoStatus === "REJEITADA");
 
   const changed = () => {
@@ -194,6 +194,7 @@ export default function BudgetDetailDialog({ approval, open, onOpenChange, onUpd
             <ApprovalDecisionPanel
               key={`${approval.id}-${approval.versaoId}`}
               approvalId={approval.id}
+              versaoId={approval.versaoId}
               onDecided={async () => {
                 toast.success("Decisão registrada");
                 changed();

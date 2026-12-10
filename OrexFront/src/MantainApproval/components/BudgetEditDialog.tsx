@@ -54,15 +54,24 @@ export default function BudgetEditDialog({ approval, open, onOpenChange, onSaved
 
   if (!approval) return null;
 
-  const editable = approval.versaoStatus === "EM_PREPARACAO";
+  const editable = 
+    ApprovalService.canManage(approval) &&
+    approval.versaoStatus === "EM_PREPARACAO";
   const minimo = approval.quantidadeMinimaAprovadores;
 
   const set = (key: keyof Preparation, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   const handleSave = async () => {
     setSaving(true);
+
     try {
-      await ApprovalService.updatePreparation(approval.id, form);
+      await ApprovalService.updatePreparation(approval.versaoId, {
+        aprovadoresIds: selected,
+        comparativo: form.comparativo,
+        premissas: form.premissas,
+        observacoes: form.observacoes,
+      });
+
       toast.success("Preparação salva");
       onSaved?.();
     } catch (err) {
@@ -78,9 +87,17 @@ export default function BudgetEditDialog({ approval, open, onOpenChange, onSaved
 
   const handleSend = async () => {
     setSaving(true);
+
     try {
-      await ApprovalService.updatePreparation(approval.id, form);
+      await ApprovalService.updatePreparation(approval.versaoId, {
+        aprovadoresIds: selected,
+        comparativo: form.comparativo,
+        premissas: form.premissas,
+        observacoes: form.observacoes,
+      });
+
       await ApprovalService.send(approval.id, selected);
+
       toast.success("Orçamento enviado para aprovação");
       onSaved?.();
       onOpenChange(false);
@@ -141,7 +158,7 @@ export default function BudgetEditDialog({ approval, open, onOpenChange, onSaved
             {!editable && (
               <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-                Esta versão não está em preparação. Aguarde a nova versão vinda do CRM.
+                A edição exige uma versão em preparação e o Orçamentista responsável.
               </div>
             )}
 

@@ -17,7 +17,6 @@ function App() {
   const usuario = getAuthenticatedUser()
 
   const isAdmin = usuario?.roles.includes('ADMIN') ?? false
-  const mockMode = import.meta.env.VITE_USE_APPROVAL_MOCKS === 'true'
   
   function sair() {
     logout()
@@ -47,17 +46,6 @@ function App() {
       <ChangePasswordPage
         onConcluido={() => setDeveAlterarSenha(false)}
       />
-    )
-  }
-
-  if (!isAdmin && !mockMode) {
-  return (
-    <main className="p-6">
-      <p>Você não possui acesso à administração de usuários.</p>
-      <button type="button" onClick={sair}>
-        Sair
-      </button>
-    </main>
     )
   }
 
