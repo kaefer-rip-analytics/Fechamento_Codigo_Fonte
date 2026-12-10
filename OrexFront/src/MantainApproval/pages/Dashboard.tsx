@@ -5,7 +5,6 @@ import { LayoutDashboard, FileEdit, Send, CheckCircle2, XCircle, Building2, Cloc
 import { formatBRL, formatDate, emptyCounts, type ApprovalCounts } from "@/lib/format";
 import { useApprovals } from "@/hooks/useApprovals";
 import type { Approval, ApprovalStatus } from "@/types/approval";
-import StatusStepper from "@/components/StatusStepper";
 import StatusBadge from "@/components/StatusBadge";
 import BudgetDetailDialog from "@/components/BudgetDetailDialog";
 import { ApprovalCharts } from "@/components/ApprovalCharts";
