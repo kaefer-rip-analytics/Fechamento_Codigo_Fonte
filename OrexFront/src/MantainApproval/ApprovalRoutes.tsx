@@ -27,16 +27,11 @@ export function ApprovalRoutes({ onLogout, isAdmin }: Props) {
             <Route path="enviados" element={<Enviados />} />
             <Route path="aprovados" element={<Aprovados />} />
             <Route path="nao-aprovados" element={<NaoAprovados />} />
+            <Route
+              path="usuarios"
+              element={isAdmin ? <MantainUserPage /> : <Navigate to="/" replace />}
+            />
           </Route>
-
-          <Route
-            path="/usuarios"
-            element={
-              isAdmin
-                ? <MantainUserPage onLogout={onLogout} />
-                : <Navigate to="/" replace />
-            }
-          />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -1,6 +1,7 @@
 import type { Approval, ApprovalStatus, Approver, ApprovalHistory, ApprovalAttachment} from '../types/approval'
 import { approvalsMock, minimoAprovadores } from '../mocks/approvals.mock'
-import { approversMock, isMockUserActive } from '../mocks/approvers.mock'
+import { approversMock} from '../mocks/approvers.mock'
+import { getMockUser } from '../../MantainUser/mocks/users.mock'
 import { approvalHistoryMock } from '../mocks/approvalHistory.mock'
 import { approvalVersionsMock } from '../mocks/approvalVersions.mock'
 import { mockApproverId, setMockApproverId, mockOperator } from '../mocks/session.mock'
@@ -29,12 +30,34 @@ const versions = structuredClone(approvalVersionsMock)
 // MOCK: substituir pela persistência de anexos na API.
 const attachments: ApprovalAttachment[] = structuredClone(attachmentsMock)
 
+function isMockUserActive(id: string): boolean {
+  return getMockUser(id)?.ativo === true
+}
+
+function getMockOperatorRole(): string | undefined {
+  return getMockUser(mockOperator.userId)?.roles[0]
+}
+
+function getCurrentMockApprovers(): Approver[] {
+  return approversMock.flatMap(item => {
+    const user = getMockUser(item.id)
+
+    return user
+      ? [{
+          id: user.id,
+          nome: user.nome,
+          email: user.email,
+          funcao: user.funcao,
+        }]
+      : []
+  })
+}
+
 function isMockOwner(approval: Approval): boolean {
   return (
     useMocks &&
-    mockOperator.ativo &&
     isMockUserActive(mockOperator.userId) &&
-    mockOperator.role === 'ORCAMENTISTA' &&
+    getMockOperatorRole() === 'ORCAMENTISTA' &&
     mockOperator.userId === approval.orcamentistaId
   )
 }
@@ -48,15 +71,11 @@ function validateMockOwner(approval: Approval): void {
 }
 
 function canMockReadVersion(dados: Approval): boolean {
-  if (
-    !useMocks ||
-    !mockOperator.ativo ||
-    !isMockUserActive(mockOperator.userId)
-  ) {
+  if (!useMocks || !isMockUserActive(mockOperator.userId)) {
     return false
   }
 
-  if (mockOperator.role === 'ADMIN' || isMockOwner(dados)) {
+  if (getMockOperatorRole() === 'ADMIN' || isMockOwner(dados)) {
     return true
   }
 
@@ -289,7 +308,7 @@ export const ApprovalService = {
     const term = search.trim().toLocaleLowerCase('pt-BR')
 
     return structuredClone(
-      approversMock.filter(item =>
+      getCurrentMockApprovers().filter(item =>
         isMockUserActive(item.id) &&
         `${item.nome} ${item.email} ${item.funcao}`
           .toLocaleLowerCase('pt-BR')
@@ -324,7 +343,7 @@ export const ApprovalService = {
       throw new Error('O orçamentista não pode aprovar o próprio orçamento.')
     }
 
-    const selected = approversMock.filter(item => ids.has(item.id))
+    const selected = getCurrentMockApprovers().filter(item => ids.has(item.id))
 
     if (selected.some(user => !isMockUserActive(user.id))) {
       throw new Error('Substitua os aprovadores desativados.')
@@ -503,7 +522,7 @@ export const ApprovalService = {
       throw new Error('O orçamentista não pode aprovar o próprio orçamento.')
     }
 
-    const selected = approversMock.filter(item => ids.has(item.id))
+    const selected = getCurrentMockApprovers().filter(item => ids.has(item.id))
 
     if (selected.some(user => !isMockUserActive(user.id))) {
       throw new Error('Substitua os aprovadores desativados.')

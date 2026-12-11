@@ -11,6 +11,8 @@ const NAV = [
   { to: "/nao-aprovados", label: "Rejeitados", icon: XCircle, testId: "nav-nao-aprovados" },
 ];
 
+const NAV_ADMIN = { to: "/usuarios", label: "Usuários", icon: Users, testId: "nav-usuarios", end: false };
+
 interface LayoutProps {
   onLogout: () => void;
   isAdmin: boolean;
@@ -18,6 +20,7 @@ interface LayoutProps {
 
 export default function Layout({ onLogout, isAdmin }: LayoutProps) {
   const loc = useLocation();
+  const items = isAdmin ? [...NAV, NAV_ADMIN] : NAV;
   return (
     <div className="min-h-screen bg-slate-50 flex" data-testid="app-shell">
       <Toaster position="top-right" richColors closeButton />
@@ -38,7 +41,7 @@ export default function Layout({ onLogout, isAdmin }: LayoutProps) {
 
         <nav className="flex-1 p-4 space-y-1">
           <div className="px-3 pb-2 pt-1 text-[10px] uppercase tracking-widest font-bold text-slate-400">Navegação</div>
-          {NAV.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             const active = item.end ? loc.pathname === item.to : loc.pathname.startsWith(item.to);
             return (
@@ -65,16 +68,6 @@ export default function Layout({ onLogout, isAdmin }: LayoutProps) {
               </NavLink>
             );
           })}
-          {isAdmin && (
-            <NavLink
-              to="/usuarios"
-              data-testid="nav-usuarios"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            >
-              <Users className="w-4 h-4" />
-              <span>Usuários</span>
-            </NavLink>
-          )}
         </nav>
 
         <div className="px-4 pb-2">
@@ -123,7 +116,7 @@ export default function Layout({ onLogout, isAdmin }: LayoutProps) {
           </button>
         </div>
         <div className="flex overflow-x-auto px-3 pb-2 gap-1">
-          {NAV.map((item) => {
+          {items.map((item) => {
             const active = item.end ? loc.pathname === item.to : loc.pathname.startsWith(item.to);
             return (
               <NavLink
