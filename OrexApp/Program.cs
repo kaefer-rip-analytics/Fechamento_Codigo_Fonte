@@ -19,6 +19,7 @@ using OrexApp.Features.MantainUser.User;
 using OrexApp.Features.MantainUser.IUserService;
 using OrexApp.Features.MantainUser.UserService;
 using OrexApp.Features.MantainApproval;
+using OrexApp.Features.MantainApproval.Approver;
 
 using Serilog;
 using Microsoft.OpenApi;
@@ -277,6 +278,7 @@ var openTelemetryBuilder = builder.Services.AddOpenTelemetry().ConfigureResource
 
 builder.Services.AddScoped<IUsersService, UserService>();
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
+builder.Services.AddScoped<IApproverService, ApproverService>();
 
 // =====================================================
 // Controllers e Swagger

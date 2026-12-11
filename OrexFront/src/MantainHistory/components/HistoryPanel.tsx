@@ -63,7 +63,6 @@ export function HistoryPanel({
             <article key={h.id} className="rounded-xl border border-slate-200 p-3">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-900">{h.acao}</span>
-                <span className="font-mono text-[11px] text-slate-400">#{h.id}</span>
               </div>
 
               {h.motivo && <p className="mt-1 text-sm text-slate-700">Motivo: {h.motivo}</p>}

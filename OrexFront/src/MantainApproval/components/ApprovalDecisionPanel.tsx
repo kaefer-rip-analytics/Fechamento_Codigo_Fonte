@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { ApprovalService } from '../services/ApprovalService'
-import type { Approver } from '../types/approval'
 
 interface Props {
   approvalId: number
@@ -13,46 +12,32 @@ export function ApprovalDecisionPanel({ approvalId, versaoId, onDecided }: Props
     const [comment, setComment] = useState('')
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
-    const mockMode = import.meta.env.VITE_USE_APPROVAL_MOCKS === 'true'
-    const [users, setUsers] = useState<Approver[]>([])
-    const [testUserId, setTestUserId] = useState(ApprovalService.getTestApproverId(),)
 
     useEffect(() => {
-        if (!mockMode) return
         let active = true
 
-        ApprovalService.getApprovers()
-            .then(data => {
-            if (active) setUsers(data)
+        setAllowed(false)
+        setError('')
+        setComment('')
+
+        ApprovalService.canDecide(approvalId, versaoId)
+            .then(value => {
+            if (active) setAllowed(value)
             })
             .catch((err: unknown) => {
             if (active) {
-                setError(err instanceof Error ? err.message : 'Erro ao carregar contas.')
+                setError(
+                err instanceof Error
+                    ? err.message
+                    : 'Erro ao consultar permissão.',
+                )
             }
             })
 
         return () => {
             active = false
         }
-        }, [mockMode])
-
-    useEffect(() => {
-        let active = true
-
-        ApprovalService.canDecide(approvalId, versaoId)
-        .then(value => {
-            if (active) setAllowed(value)
-        })
-        .catch((err: unknown) => {
-            if (active) {
-            setError(err instanceof Error ? err.message : 'Erro ao consultar permissão.')
-            }
-        })
-
-        return () => {
-        active = false
-        }
-    }, [approvalId, versaoId])
+        }, [approvalId, versaoId])
 
     async function decide(status: 'APROVADO' | 'REJEITADO') {
         setSaving(true)
@@ -71,36 +56,6 @@ export function ApprovalDecisionPanel({ approvalId, versaoId, onDecided }: Props
 
     return (
     <>
-        {mockMode && (
-        <label className="my-4 block text-sm">
-            Conta de teste (MOCK)
-            <select
-            value={testUserId}
-            disabled={saving}
-            onChange={async event => {
-                const id = event.target.value
-                setError('')
-                setComment('')
-                setAllowed(false)
-
-                try {
-                ApprovalService.setTestApprover(id)
-                setTestUserId(id)
-                setAllowed(await ApprovalService.canDecide(approvalId, versaoId))
-                } catch (err: unknown) {
-                setError(err instanceof Error ? err.message : 'Erro ao trocar conta.')
-                }
-            }}
-            className="mt-2 block w-full rounded-xl border border-slate-200 p-3"
-            >
-            {users.map(user => (
-                <option key={user.id} value={user.id}>
-                {user.nome}
-                </option>
-            ))}
-            </select>
-        </label>
-        )}
 
         {!allowed && (
         <p className="my-3 text-sm text-slate-500">
