@@ -15,25 +15,25 @@ export async function login(
     request,
   )
 
-  localStorage.setItem(
-    'access_token',
-    response.data.token,
-  )
-
-  const user: AuthUser = {
-    userId: response.data.userId,
-    nome: response.data.nome,
-    email: response.data.email,
-    roles: response.data.roles,
-    deveAlterarSenha: response.data.deveAlterarSenha,
-  }
-
-  localStorage.setItem(
-    'auth_user',
-    JSON.stringify(user),
-  )
+  salvarSessao(response.data)
 
   return response.data
+}
+
+export function salvarSessao(
+  response: LoginResponse,
+): void {
+  localStorage.setItem('access_token', response.token)
+
+  const user: AuthUser = {
+    userId: response.userId,
+    nome: response.nome,
+    email: response.email,
+    roles: response.roles,
+    deveAlterarSenha: response.deveAlterarSenha,
+  }
+
+  localStorage.setItem('auth_user', JSON.stringify(user))
 }
 
 export function logout(): void {

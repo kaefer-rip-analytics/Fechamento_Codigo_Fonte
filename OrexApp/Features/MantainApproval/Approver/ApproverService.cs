@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrexApp.Features.MantainApproval.Approver.DTOs;
+using OrexApp.Features.MantainUser.Roles;
 using OrexApp.Infra.Banco;
 
 namespace OrexApp.Features.MantainApproval.Approver;
@@ -17,10 +18,17 @@ public class ApproverService : IApproverService
         string? search,
         CancellationToken cancellationToken = default)
     {
+        var perfilAprovador = UserRoles.APROVADOR.ToString();
+
         var query = _dbContext.Users
             .AsNoTracking()
             .Where(user =>
                 user.Ativo &&
+                _dbContext.UserRoles.Any(userRole =>
+                    userRole.UserId == user.Id &&
+                    _dbContext.Roles.Any(role =>
+                        role.Id == userRole.RoleId &&
+                        role.Name == perfilAprovador)) &&
                 user.Email != null && user.Email.Trim() != "" &&
                 user.UserName != null && user.UserName.Trim() != "");
 

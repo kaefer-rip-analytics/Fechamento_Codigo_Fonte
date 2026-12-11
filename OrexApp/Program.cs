@@ -313,6 +313,9 @@ var app = builder.Build();
 
 await IdentitySeed.SeedAsync(app.Services);
 
+// MOCK: usuários fictícios de demonstração (só Development + Demo:SeedUsuarios=true).
+await OrexApp.Infra.Mock.DemoUserSeed.SeedAsync(app.Services);
+
 // =====================================================
 // Pipeline HTTP
 // =====================================================

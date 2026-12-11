@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApprovalService } from '../services/ApprovalService'
+import { ApprovalService, isPresentationMode } from '../services/ApprovalService'
 import type { ApprovalAttachment } from '../types/approval'
 
 interface Props {
@@ -138,7 +138,7 @@ export function ApprovalAttachmentsPanel({ approvalId, versaoId, canEdit = false
         <p className="mt-3 text-sm text-slate-500">Nenhum anexo.</p>
       )}
 
-      {import.meta.env.VITE_USE_APPROVAL_MOCKS === 'true' && (
+      {isPresentationMode && (
         <p className="mt-2 text-xs text-slate-400">
           MOCK: somente metadados, sem arquivo para download.
         </p>

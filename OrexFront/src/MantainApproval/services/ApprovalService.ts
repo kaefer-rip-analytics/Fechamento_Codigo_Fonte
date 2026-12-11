@@ -13,7 +13,7 @@ function pendente(operacao: string): never {
   throw new Error(`${operacao}: endpoint do backend ainda não implementado.`)
 }
 
-export const ApprovalService = {
+const apiService = {
   canManage(approval: Approval): boolean {
     const usuario = getAuthenticatedUser()
 
@@ -118,4 +118,50 @@ export const ApprovalService = {
       'A nova versão deve ser criada pelo recebimento do orçamento do CRM.',
     )
   },
+}
+
+type Service = typeof apiService
+type AsyncKey = Exclude<keyof Service, 'canManage'>
+
+// MOCK: modo apresentação. O glob é opcional: se a pasta mocks/ for apagada,
+// o módulo fica indefinido e o serviço usa somente a API.
+const presentationModule = Object.values(
+  import.meta.glob<{ ApprovalPresentationMock: unknown }>(
+    '../mocks/ApprovalPresentation.mock.ts',
+    { eager: true },
+  ),
+)[0]
+
+export const isPresentationMode =
+  import.meta.env.VITE_USE_APPROVAL_MOCKS === 'true' &&
+  presentationModule !== undefined
+
+const target: Service = isPresentationMode
+  ? (presentationModule!.ApprovalPresentationMock as Service)
+  : apiService
+
+function route<K extends AsyncKey>(key: K): Service[K] {
+  const call = async (...args: unknown[]) => {
+    const fn = target[key] as (...a: unknown[]) => Promise<unknown>
+    return fn(...args)
+  }
+  return call as Service[K]
+}
+
+export const ApprovalService: Service = {
+  canManage: approval => target.canManage(approval),
+  getApprovers: route('getApprovers'),
+  updatePreparation: route('updatePreparation'),
+  getAll: route('getAll'),
+  getById: route('getById'),
+  getHistory: route('getHistory'),
+  getVersions: route('getVersions'),
+  getAttachments: route('getAttachments'),
+  addAttachment: route('addAttachment'),
+  removeAttachment: route('removeAttachment'),
+  send: route('send'),
+  decide: route('decide'),
+  canDecide: route('canDecide'),
+  cancel: route('cancel'),
+  prepareNewVersion: route('prepareNewVersion'),
 }

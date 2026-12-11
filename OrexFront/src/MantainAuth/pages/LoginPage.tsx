@@ -2,6 +2,8 @@ import { useLogin } from '../hooks/useLogin'
 
 import { LoginForm } from '../components/LoginForm'
 
+import { DevUserSwitchSlot } from '../components/DevUserSwitchSlot'
+
 import type { LoginFormData } from '../schemas/loginSchema'
 
 interface Props {
@@ -40,6 +42,8 @@ export function LoginPage({
           erro={erro}
           onSubmit={enviar}
         />
+
+        <DevUserSwitchSlot variant="login" />
       </section>
     </main>
   )

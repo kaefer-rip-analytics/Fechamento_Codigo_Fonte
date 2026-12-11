@@ -8,6 +8,16 @@ export const orcamentistaMock: Approver = {
   funcao: 'Orçamentista',
 }
 
+// Segundo orçamentista: cada um vê só os próprios orçamentos.
+export const orcamentista2Mock: Approver = {
+  id: 'mock-orcamentista-2',
+  nome: 'Beatriz Almeida',
+  email: 'beatriz@example.com',
+  funcao: 'Orçamentista',
+}
+
+export const orcamentistasMock: Approver[] = [orcamentistaMock, orcamentista2Mock]
+
 export const approversMock: Approver[] = [
   {
     id: 'mock-aprovador-0',
@@ -45,8 +55,6 @@ export const approversMock: Approver[] = [
     email: 'juliana@example.com',
     funcao: 'Gerente Comercial',
   },
-  // Aparece na pesquisa para validar a regra "orçamentista não aprova o próprio orçamento".
-  orcamentistaMock,
 ]
 
 // MOCK: adicione IDs aqui para simular desativação no OREX.

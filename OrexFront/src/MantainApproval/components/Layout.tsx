@@ -2,6 +2,8 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LayoutDashboard, FileEdit, Send, CheckCircle2, XCircle, CircleDot, Users, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { Toaster } from "sonner";
+import { isPresentationMode } from "../services/ApprovalService";
+import { DevUserSwitchSlot } from "../../MantainAuth/components/DevUserSwitchSlot";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, testId: "nav-dashboard", end: true },
@@ -71,6 +73,10 @@ export default function Layout({ onLogout, isAdmin }: LayoutProps) {
         </nav>
 
         <div className="px-4 pb-2">
+          <DevUserSwitchSlot variant="sidebar" />
+        </div>
+
+        <div className="px-4 pb-2">
           <button
             type="button"
             onClick={onLogout}
@@ -88,7 +94,7 @@ export default function Layout({ onLogout, isAdmin }: LayoutProps) {
             <div className="relative">
               <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Ambiente</div>
               <div className="text-sm font-semibold mt-1">
-                {import.meta.env.VITE_USE_APPROVAL_MOCKS === "true" ? "Demonstração · MOCK" : "API configurada"}
+                {isPresentationMode ? "Demonstração · MOCK" : "API configurada"}
               </div>
               <div className="text-xs text-slate-400 mt-2">Aprovações OREX 2026</div>
             </div>

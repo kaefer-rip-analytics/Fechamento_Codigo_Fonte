@@ -11,7 +11,7 @@ import { ApprovalDecisionPanel } from "./ApprovalDecisionPanel";
 import { ApprovalAttachmentsPanel } from "./ApprovalAttachmentsPanel";
 import { ApprovalVersionsPanel } from "./ApprovalVersionsPanel";
 import { ApprovalHistoryPanel } from "./ApprovalHistoryPanel";
-import { CheckCircle2, XCircle, Clock, Building2, Calendar, Users, Ban, RotateCcw } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Building2, Calendar, Users, Ban } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
@@ -37,14 +37,12 @@ export default function BudgetDetailDialog({ approval, open, onOpenChange, onUpd
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const mockMode = import.meta.env.VITE_USE_APPROVAL_MOCKS === "true";
 
   if (!approval) return null;
 
   const rejection = rejectionOf(approval);
   const awaiting = approval.status === "AGUARDANDO_APROVACAO";
   const canCancel = allowAction && ApprovalService.canManage(approval) && awaiting && approval.versaoStatus === "ENVIADA";
-  const canRetake = allowAction && mockMode && (approval.versaoStatus === "CANCELADA" || approval.versaoStatus === "REJEITADA");
 
   const changed = () => {
     setRefreshKey((k) => k + 1);
@@ -61,19 +59,6 @@ export default function BudgetDetailDialog({ approval, open, onOpenChange, onUpd
       changed();
     } catch (err) {
       toast.error(errorMessage(err, "Não foi possível cancelar o envio."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRetake = async () => {
-    setBusy(true);
-    try {
-      await ApprovalService.prepareNewVersion(approval.id);
-      toast.success("Nova versão em preparação");
-      changed();
-    } catch (err) {
-      toast.error(errorMessage(err, "Não foi possível preparar a nova versão."));
     } finally {
       setBusy(false);
     }
@@ -231,13 +216,6 @@ export default function BudgetDetailDialog({ approval, open, onOpenChange, onUpd
           </div>
         )}
 
-        {canRetake && (
-          <div className="mt-4">
-            <Button size="sm" disabled={busy} onClick={handleRetake} data-testid="btn-new-version">
-              <RotateCcw className="w-4 h-4 mr-1" /> Simular nova versão do CRM (mock)
-            </Button>
-          </div>
-        )}
 
         <ApprovalAttachmentsPanel
           key={`att-${approval.versaoId}-${refreshKey}`}

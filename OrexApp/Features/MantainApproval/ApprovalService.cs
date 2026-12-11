@@ -100,6 +100,15 @@ public class ApprovalService : IApprovalService
             throw new InvalidOperationException("Os aprovadores devem estar ativos e possuir e-mail e login.");
         }
 
+        var idsComPerfilAprovador = (await _userManager.GetUsersInRoleAsync("APROVADOR"))
+            .Select(u => u.Id)
+            .ToHashSet();
+
+        if (aprovadores.Any(u => !idsComPerfilAprovador.Contains(u.Id)))
+        {
+            throw new InvalidOperationException("Todos os aprovadores devem possuir o perfil Aprovador.");
+        }
+
         await using var transacao = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
         
         var selecionados = await _dbContext.AprovadoresVersao

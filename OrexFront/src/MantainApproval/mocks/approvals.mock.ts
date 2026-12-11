@@ -1,10 +1,9 @@
 import type {
   Approval,
   ApprovalApprover,
-  Approver,
   DecisionStatus,
 } from '../types/approval'
-import { approversMock, orcamentistaMock } from './approvers.mock'
+import { approversMock, orcamentista2Mock, orcamentistaMock } from './approvers.mock'
 
 // MOCK: substituir pelas consultas de aprovação na API.
 // IDs fictícios: não enviar ao backend real.
@@ -28,7 +27,6 @@ function aprovadores(
   comentarios: Record<number, string> = {},
 ): ApprovalApprover[] {
   return approversMock
-    .filter((item: Approver) => item.id !== orcamentistaMock.id)
     .slice(0, quantidade)
     .map((item, index) => {
       const decisao = decisoes[index] ?? 'PENDENTE'
@@ -87,6 +85,7 @@ export const approvalsMock: Approval[] = [
   criar({
     id: 2, numero: '2', codigoProposta: 'PROP-002', revisao: 1,
     versaoId: 2, versaoNumero: 1, status: 'NAO_ENVIADO',
+    orcamentistaId: orcamentista2Mock.id,
     titulo: 'Isolamento térmico de tubulações', cliente: 'Cliente demonstrativo B',
     filial: 'Macaé', valorTotal: 32_500_000, receitaLiquida: 27_900_000,
     tipoValor: 'Firme', prazo: 8, tipoDuracao: 'MESES', mod: 85, moi: 14,
@@ -121,6 +120,7 @@ export const approvalsMock: Approval[] = [
   criar({
     id: 5, numero: '5', codigoProposta: 'PROP-005', revisao: 2,
     versaoId: 6, versaoNumero: 1, status: 'AGUARDANDO_APROVACAO',
+    orcamentistaId: orcamentista2Mock.id,
     titulo: 'Manutenção de parada geral', cliente: 'Cliente demonstrativo E',
     filial: 'Cubatão', valorTotal: 45_000_000, receitaLiquida: 38_200_000,
     tipoValor: 'Firme', prazo: 3, tipoDuracao: 'MESES', mod: 210, moi: 30,
@@ -143,6 +143,7 @@ export const approvalsMock: Approval[] = [
   criar({
     id: 7, numero: '7', codigoProposta: 'PROP-007', revisao: 1,
     versaoId: 8, versaoNumero: 1, status: 'APROVADO',
+    orcamentistaId: orcamentista2Mock.id,
     titulo: 'Contrato de manutenção plurianual', cliente: 'Cliente demonstrativo G',
     valorTotal: 95_000_000, receitaLiquida: 80_500_000, tipoValor: 'Firme',
     prazo: 36, tipoDuracao: 'MESES', mod: 320, moi: 45,
