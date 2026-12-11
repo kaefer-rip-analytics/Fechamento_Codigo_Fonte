@@ -164,6 +164,9 @@ namespace OrexApp.Features.MantainUser.UserService
 
             await using var transacao = await _dbContext.Database.BeginTransactionAsync();
 
+            var roles = await _userManager.GetRolesAsync(user);
+            var perfilAnterior = roles.OrderBy(role => role).ToArray();
+
             var dadosAnteriores = JsonSerializer.Serialize(new
             {
                 user.Nome,
@@ -185,9 +188,9 @@ namespace OrexApp.Features.MantainUser.UserService
             }
 
             var perfilNovo = perfilSolicitado.ToString();
-            var roles = await _userManager.GetRolesAsync(user);
+            var perfilAlterado = roles.Count != 1 || !roles.Contains(perfilNovo);
 
-            if (roles.Count != 1 || !roles.Contains(perfilNovo))
+            if (perfilAlterado)
             {
                 if (roles.Count > 0)
                 {
@@ -223,9 +226,29 @@ namespace OrexApp.Features.MantainUser.UserService
                     ResponsavelId = adminId,
                     Entidade = "Users",
                     RegistroId = user.Id,
-                    Acao = "PERFIL_ALTERADO",
+                    Acao = "DADOS_ALTERADOS",
                     ValoresAnteriores = dadosAnteriores,
                     ValoresNovos = dadosNovos,
+                    DataEvento = DateTime.UtcNow
+                });
+            }
+
+            if (perfilAlterado)
+            {
+                _dbContext.Histories.Add(new History
+                {
+                    ResponsavelId = adminId,
+                    Entidade = "Users",
+                    RegistroId = user.Id,
+                    Acao = "PERFIL_ALTERADO",
+                    ValoresAnteriores = JsonSerializer.Serialize(new
+                    {
+                        Perfil = perfilAnterior
+                    }),
+                    ValoresNovos = JsonSerializer.Serialize(new
+                    {
+                        Perfil = new[] { perfilNovo }
+                    }),
                     DataEvento = DateTime.UtcNow
                 });
             }

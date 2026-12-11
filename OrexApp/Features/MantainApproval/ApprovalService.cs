@@ -14,13 +14,16 @@ public class ApprovalService : IApprovalService
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly UserManager<Users> _userManager;
+    private readonly ILogger<ApprovalService> _logger;
 
     public ApprovalService(
         ApplicationDbContext dbContext,
-        UserManager<Users> userManager)
+        UserManager<Users> userManager,
+        ILogger<ApprovalService> logger)
     {
         _dbContext = dbContext;
         _userManager = userManager;
+        _logger = logger;
     }
 
     public async Task UpdateVersaoAsync(
@@ -216,9 +219,11 @@ public class ApprovalService : IApprovalService
             throw new InvalidOperationException("O usuário informado em Trabalhado Por está desativado.");
         }
 
-        var possuiPerfilOrcamentista =
-            await _userManager.IsInRoleAsync(orcamentista, "ORCAMENTISTA");
+        var possuiPerfilOrcamentista = await _userManager.IsInRoleAsync(orcamentista, "ORCAMENTISTA");
 
+        await using var transacao = await _dbContext.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable,
+            cancellationToken);
 
         var aprovacao = await _dbContext.Aprovacoes
             .FirstOrDefaultAsync(
@@ -245,6 +250,9 @@ public class ApprovalService : IApprovalService
         if (aprovacao is not null)
         {
             ultimaVersao = await _dbContext.Versoes
+                .Include(v => v.Aprovadores)
+                .Include(v => v.Anexos)
+                .AsSplitQuery()
                 .Where(v => v.AprovacaoId == aprovacao.Id)
                 .OrderByDescending(v => v.Numero)
                 .FirstOrDefaultAsync(cancellationToken);
@@ -260,7 +268,10 @@ public class ApprovalService : IApprovalService
             }
 
             if (ultimaVersao?.Status == StatusVersao.EM_PREPARACAO)
+            {
+                await transacao.CommitAsync(cancellationToken);
                 return ultimaVersao.Id;
+            }
         }
 
         var ehBudget = string.Equals(
@@ -298,6 +309,8 @@ public class ApprovalService : IApprovalService
             _dbContext.Aprovacoes.Add(aprovacao);
         }
 
+        aprovacao.OrcamentistaId = orcamentista.Id;
+
         var novaVersao = new Versao
         {
             Aprovacao = aprovacao,
@@ -311,8 +324,75 @@ public class ApprovalService : IApprovalService
             DataCriacao = DateTime.UtcNow
         };
 
+        if (ultimaVersao is not null)
+        {
+            foreach (var anterior in ultimaVersao.Aprovadores)
+            {
+                novaVersao.Aprovadores.Add(new AprovadorVersao
+                {
+                    UsuarioId = anterior.UsuarioId,
+                    Nome = anterior.Nome,
+                    Login = anterior.Login,
+                    Email = anterior.Email,
+                    Funcao = anterior.Funcao
+                });
+            }
+
+            foreach (var anterior in ultimaVersao.Anexos)
+            {
+                novaVersao.Anexos.Add(new Anexo
+                {
+                    NomeArquivo = anterior.NomeArquivo,
+                    Caminho = anterior.Caminho,
+                    ContentType = anterior.ContentType,
+                    TamanhoBytes = anterior.TamanhoBytes,
+                    DataCriacao = DateTime.UtcNow
+                });
+            }
+        }
+
         _dbContext.Versoes.Add(novaVersao);
 
-        throw new NotImplementedException("A persistência do recebimento ainda não foi implementada.");
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        _dbContext.Histories.Add(new History
+        {
+            ResponsavelId = orcamentista.Id,
+            Entidade = "Versoes",
+            RegistroId = novaVersao.Id.ToString(),
+            Acao = "ORCAMENTO_RECEBIDO",
+            ValoresNovos = JsonSerializer.Serialize(new
+            {
+                AprovacaoId = aprovacao.Id,
+                NumeroAprovacao = aprovacao.Numero,
+                VersaoId = novaVersao.Id,
+                NumeroVersao = novaVersao.Numero,
+                TrabalhadoPorId = orcamentista.Id,
+                Status = novaVersao.Status.ToString(),
+                novaVersao.QuantidadeMinimaAprovadores
+            }),
+            DataEvento = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
+
+        if (!possuiPerfilOrcamentista)
+        {
+            _logger.LogWarning(
+                "Aprovação {AprovacaoId}, versão {VersaoId}, recebida com " +
+                "responsável {ResponsavelId} sem perfil ORCAMENTISTA. " +
+                "É necessária a atuação de um Administrador.",
+                aprovacao.Id,
+                novaVersao.Id,
+                orcamentista.Id);
+
+            // INTEGRAÇÃO REAL:
+            // Notificar administradores por um adaptador de notificações.
+            // Registrar a entrega pendente para reprocessamento.
+            // Falha na notificação não deve desfazer o recebimento.
+        }
+
+        return novaVersao.Id;
     }
 }

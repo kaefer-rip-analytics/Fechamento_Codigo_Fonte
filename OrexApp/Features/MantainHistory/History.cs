@@ -5,8 +5,8 @@ namespace OrexApp.Features.MantainHistory;
 public class History
 {
     public long Id { get; set; }
-    public string ResponsavelId { get; set; } = string.Empty;
-    public Users Responsavel { get; set; } = null!;
+    public string? ResponsavelId { get; set; } = string.Empty;
+    public Users? Responsavel { get; set; } = null!;
     public string Entidade { get; set; } = string.Empty;
     public string RegistroId { get; set; } = string.Empty;
     public string Acao { get; set; } = string.Empty;

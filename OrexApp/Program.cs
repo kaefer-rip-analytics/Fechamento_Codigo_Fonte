@@ -51,7 +51,7 @@ var allowedOrigins =
         .GetSection("Cors:AllowedOrigins")
         .Get<string[]>() ?? [];
 
-var cloudflareOrigin = "https://rush-numerical-tue-flex.trycloudflare.com";
+var cloudflareOrigin = "https://pro-shield-phases-directory.trycloudflare.com";
 
 var origins = allowedOrigins
     .Append(cloudflareOrigin)

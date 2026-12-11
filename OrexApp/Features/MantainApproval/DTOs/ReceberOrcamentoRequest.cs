@@ -22,4 +22,10 @@ public record ReceberOrcamentoRequest(
 
     decimal ValorTotal,
 
-    JsonElement Orcamento);
+    JsonElement Orcamento,
+    
+    [StringLength(100)]
+    string? TrabalhadoPorNome = null,
+
+    [EmailAddress]
+    string? TrabalhadoPorEmail = null);
